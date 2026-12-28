@@ -1,0 +1,25 @@
+{
+  "name": "kikos-letras",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node netlify/build.mjs",
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/fredoka": "^5.2.0",
+    "@netlify/blobs": "^11.1.15",
+    "express": "^4.21.2",
+    "lucide": "^0.468.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

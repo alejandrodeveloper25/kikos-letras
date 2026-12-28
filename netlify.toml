@@ -1,0 +1,20 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"
+
+[functions.room]
+  external_node_modules = ["qrcode"]
+  included_files = [
+    "node_modules/qrcode/package.json",
+    "node_modules/qrcode/lib/**",
+    "node_modules/dijkstrajs/**",
+    "node_modules/pngjs/package.json",
+    "node_modules/pngjs/lib/**"
+  ]

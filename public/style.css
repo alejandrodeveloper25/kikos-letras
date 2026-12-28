@@ -1,0 +1,679 @@
+@font-face {
+  font-family: Fredoka;
+  src: url('/assets/fredoka.woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: DM Sans;
+  src: url('/assets/dm-sans.woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+:root {
+  --ink: #42283b;
+  --purple: #176061;
+  --line: #ddc59f;
+  --paper: #fff5da;
+  --heading: Fredoka, sans-serif;
+  font: 600 16px 'DM Sans', sans-serif;
+  color: var(--ink);
+  background: #241738;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: url('/assets/biblioteca.webp') center / cover no-repeat fixed;
+}
+
+header, .brand, .tools, button, .field, .pick-label, .picker, .actions, .identity,
+.game-bar, .game-bar span, .people > div, .round-options, .round-options span,
+.winner, .standings li, .board-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  padding: 22px 3vw 0;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header > * { pointer-events: auto }
+.brand, header button {
+  background: #fff6df;
+  border-radius: 32px;
+  box-shadow: 0 3px 0 #30245726;
+  border: 0;
+  height: 43px;
+  padding: 0 17px;
+  font-size: 15px;
+}
+.brand { font: 600 22px var(--heading); color: #221431; padding-left: 9px; gap: 4px }
+.brand img { width: 33px }
+button, input, select { font: inherit; color: inherit }
+button {
+  cursor: pointer;
+  justify-content: center;
+  border: 2px solid var(--line);
+  border-radius: 15px;
+  padding: 10px 16px;
+  background: #fff;
+  font-weight: 800;
+  transition: transform .15s, filter .15s;
+}
+button:enabled:hover { transform: translateY(-2px); filter: brightness(1.04) }
+button:enabled:active { transform: translateY(2px) }
+button:disabled { cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #a244fb;
+  outline-offset: 3px;
+}
+.primary, .purple {
+  font: 600 21px var(--heading);
+  min-height: 54px;
+  border-radius: 16px;
+  border-color: #ed9a11;
+  background: linear-gradient(#ffdf54,#ffbd19);
+  box-shadow: inset 0 3px #ffffff66, 0 5px #d6800b;
+}
+.purple {
+  color: white;
+  background: linear-gradient(#298580,#156562);
+  border-color: #114f51;
+  box-shadow: inset 0 3px #ffffff40, 0 5px #103e41;
+}
+.primary:disabled { filter: grayscale(.65); opacity: .65 }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: 100%; padding: 16px 18px 24px }
+.home main { justify-items: center; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 20px 5vw 6vh }
+.paper, dialog {
+  background: linear-gradient(90deg, #ebd4ad, var(--paper) 6%, #fff9e9 65%, #ffedc7);
+  border: 3px solid #623444;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 3px #f3ce85, inset 0 0 0 4px #a96935, 0 5px #f0cd8c, 0 9px #623444, 0 16px 28px #2e102c52;
+  padding: 30px 34px 36px;
+}
+.signup {
+  position: relative;
+  width: min(100%, 492px);
+  margin-right: 5%;
+}
+.signup::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 11%;
+  width: 26px;
+  height: 54px;
+  background: linear-gradient(90deg,#882338 0 10%,#f4bf6b 10% 16%,#b63c49 16% 84%,#f4bf6b 84% 90%,#882338 90%);
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);
+}
+h1, h2, h3 { font-family: var(--heading); margin: 0; font-weight: 600; line-height: 1.1 }
+h1, h2 { text-align: center; font-size: clamp(30px,3vw,42px); margin-bottom: 24px }
+.signup h2 { color: #593149; letter-spacing: -.5px }
+h3 { font-size: 22px; margin: 18px 0 12px }
+label, .pick-label b { font-weight: 800; font-size: 17px }
+.field, input, select {
+  border-radius: 14px;
+  background: white;
+  border: 2px solid #ddc59f;
+  padding: 12px;
+  min-width: 0;
+  width: 100%;
+  font-size: 17px;
+}
+.field { margin: 7px 0 20px; padding: 0 15px; color: #8e6544 }
+.field input { border: 0; outline: none; padding: 13px 3px; color: var(--ink) }
+.field:focus-within { border-color: var(--purple) }
+input::placeholder { color: #91869e; font-weight: 500 }
+.pick-label { justify-content: space-between; margin-bottom: 12px }
+#chosen { color: var(--purple); font-size: 14px }
+.picker { margin: 0 -12px; gap: 8px }
+.picker > button {
+  width: 30px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: #f5e7c7;
+  color: var(--purple);
+  border-radius: 12px;
+}
+#avatars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  flex: 1;
+  gap: 9px;
+}
+.face {
+  display: inline-block;
+  width: 42px;
+  flex: none;
+  aspect-ratio: 1;
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+}
+.avatar {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  background: #f5e7c7;
+  border-color: transparent;
+  border-radius: 16px;
+}
+.avatar .face { width: 95% }
+.avatar[aria-pressed=true] { background: #fff0a1; border-color: #f6ae00; box-shadow: 0 2px #e49800 }
+.avatar svg {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  border-radius: 50%;
+  background: var(--purple);
+  width: 21px;
+  height: 21px;
+  padding: 3px;
+  stroke-width: 3;
+  color: white;
+  outline: 2px solid white;
+}
+.actions { margin-top: 27px; gap: 14px }
+.actions button { flex: 1; white-space: nowrap }
+.signup .actions button { min-width: 0; padding-inline: 6px }
+@media (min-width: 901px) and (max-width: 1080px) {
+  .signup .actions button { font-size: 18px; gap: 5px }
+  .signup .actions svg { width: 18px }
+}
+#entry [data-action=back] { flex: none; padding: 12px }
+#code { flex: 1; text-align: center; letter-spacing: 2px }
+.game { width: min(100%, 850px); padding-top: 19px }
+.game-bar { justify-content: space-between; border-bottom: 2px dashed var(--line); padding-bottom: 14px; margin-bottom: 22px }
+.game-bar > b { color: var(--purple) }
+.game-bar > span:last-child { color: #783d00; background: #ffe99d; border-radius: 20px; padding: 6px 12px; font-weight: 800 }
+.identity { min-width: 0 }
+.identity strong { overflow-wrap: anywhere }
+small { color: #765438; font-size: 14px }
+.game .lobby { display: grid; grid-template-columns: 29% 1fr; gap: 32px }
+.invite { text-align: center }
+.invite h2 { font-size: 28px; margin-bottom: 6px }
+.code { color: var(--purple); font: 600 35px var(--heading); letter-spacing: 4px }
+.qr { width: min(160px, 90%); border-radius: 12px; display: block; margin: 8px auto 12px }
+.invite button { margin: auto }
+.people { text-align: left; display: grid; grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); gap: 8px }
+.people > div { justify-content: space-between; padding: 5px 10px; background: #faebcb; border-radius: 15px }
+.offline { opacity: .55 }
+.settings h2 { text-align: left; font-size: 34px }
+.round-options { gap: 12px }
+.round-options span { margin-left: auto }
+select { width: auto; padding: 6px 10px }
+.game .primary, dialog .primary { width: 100% }
+p { text-align: center; margin: 18px 0 0 }
+#clock { font: 600 9cqw/1.1 var(--heading); font-variant-numeric: tabular-nums }
+.urgent { color: #d92242 }
+.winner { justify-content: center; font: 600 30px var(--heading); overflow-wrap: anywhere }
+.winner img { width: 112px }
+dialog { width: min(94%, 480px); color: var(--ink) }
+dialog::backdrop { background: #27104377; backdrop-filter: blur(5px) }
+ol { padding-left: 22px; line-height: 1.5 }
+li { margin-bottom: 10px }
+.game .primary, dialog .primary { margin-top: 16px }
+.actions .primary { margin: 0 }
+#notice {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 14px 22px;
+  color: white;
+  background: #392056;
+  border-radius: 18px;
+  z-index: 2;
+}
+.cover { width: min(100%, 640px) }
+.logo { margin: 0 }
+.logo img {
+  display: block;
+  width: 100%;
+  max-height: 72svh;
+  object-fit: contain;
+  filter: drop-shadow(0 9px 10px #160b2e80);
+}
+.browse {
+  margin: 18px auto 0;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--purple);
+  font-size: 15px;
+}
+.roster { grid-column: 1 / -1 }
+.roster h3 { margin-top: 0 }
+.library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 12px;
+}
+.library-heading h3 { margin: 0 }
+.library-heading button, .library-button { padding: 6px 9px; font-size: 14px; color: var(--purple) }
+.topics { max-height: 55svh; overflow: auto }
+.topics details { border-bottom: 1px solid var(--line); padding: 12px 0 }
+.topics summary { cursor: pointer; font-size: 17px; font-weight: 800; color: var(--purple) }
+.topics small { float: right; font-weight: 600 }
+.topics ul { padding-left: 24px; margin-bottom: 0 }
+.libraries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.libraries button { padding: 9px 12px; font-size: 15px; text-align: left; justify-content: flex-start }
+.libraries svg { flex-shrink: 0 }
+.libraries small { display: block; font-size: 13px; font-weight: 600; line-height: 1.25 }
+.libraries button[aria-pressed=true] { background: #d9f3e9; border-color: #3d8a7c; color: #175b58 }
+.round-options { flex-wrap: wrap }
+.round-options label { display: flex; align-items: center; gap: 8px }
+.screen-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--purple);
+  margin-top: 22px;
+  font-weight: 800;
+}
+.playing .game { width: min(100%, 1030px) }
+.board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 32%); gap: 24px }
+.turn-title, .scores h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 600 27px var(--heading);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.turn-title .face { width: 48px }
+.wheel {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 540px, max(340px, 100svh - 370px));
+  aspect-ratio: 1;
+  margin: 14px auto 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #51238b 0 47%, #9652d9 49%, #7d31ce 51%, #6321ae 68%, #a667fc 69%, #6321ae 71%);
+  box-shadow: 0 6px #461279, 0 12px 16px #32135436;
+}
+.key {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 13%;
+  height: 13%;
+  --radius: -42.5cqw;
+  --position: translate(-50%, -50%) rotate(var(--angle)) translateY(var(--radius)) rotate(calc(-1 * var(--angle)));
+  transform: var(--position);
+  transition: background-color .15s;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #fff7e5);
+  box-shadow: 0 .7cqw #dbb8ee, 0 1.1cqw #4b148d;
+  font: 600 7.6cqw/1 var(--heading);
+  color: #3a145f;
+  touch-action: manipulation;
+}
+.key.inner { --radius: -27.6cqw; background: linear-gradient(#e4ffff, #a2f3fa); box-shadow: 0 .7cqw #76c7de, 0 1.1cqw #4b148d }
+.key:enabled:hover { transform: var(--position); background: #ffdf5e }
+.key:enabled:active, .key.taken {
+  transform: var(--position) translateY(.7cqw);
+  background: #4b2083;
+  color: #d2b5ee;
+  box-shadow: inset 0 .7cqw #321064;
+}
+.key.taken { text-decoration: line-through }
+.hub {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2cqw;
+  background: radial-gradient(circle at 45% 35%, #fffef6, #ffe59a);
+  box-shadow: inset 0 0 0 .8cqw #ffbf30, 0 .6cqw #c3730b;
+}
+.hub span { color: #794002; font-size: 3.6cqw; font-weight: 800 }
+.hub h2 { font-size: 5.5cqw; margin: 1cqw 0; text-wrap: balance; overflow-wrap: anywhere; color: #53218d }
+.hub h2.long { font-size: 4.6cqw }
+#clock { font-size: 7cqw }
+.board-controls { justify-content: center; text-align: center; min-height: 44px }
+.board-controls button { padding: 8px 16px }
+.scores { min-width: 0 }
+.scores h3 { font-size: 24px; justify-content: flex-start; margin: 10px 0 18px }
+.standings { padding: 0; margin: 0; list-style: none }
+.standings li {
+  padding: 8px 10px;
+  justify-content: space-between;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.standings li.active { background: #fff2ae; border-color: #efad0c }
+.standings .identity { flex: 1 }
+.standings b { white-space: nowrap; font-size: 15px }
+.played {
+  text-align: center;
+  flex: none;
+  background: #e4f4e9;
+  border-radius: 9px;
+  color: var(--purple);
+  font: 600 23px/1.42 var(--heading);
+  width: 33px;
+}
+.game .results { margin: auto; max-width: 530px }
+.results h3 { text-align: center; color: var(--purple) }
+.results h3 small { display: block; font: 700 16px 'DM Sans', sans-serif; margin-bottom: 4px }
+.results .primary { margin-top: 22px }
+.screen .wheel { width: min(100%, max(340px, 100svh - 339px)) }
+.playing main { padding-block: 16px 24px }
+.screen .game { width: min(100%, 1160px) }
+.screen .qr { width: 100% }
+.screen .turn-title { font-size: 34px }
+.screen .board-controls { min-height: 0 }
+
+@media (max-width: 900px) {
+  .home main { grid-template-columns: minmax(0, 1fr); align-content: center; padding: 6px 14px 16px; gap: 10px }
+  .cover { max-width: 330px }
+  .logo img { max-height: clamp(110px, 100svh - 430px, 31svh) }
+  body { background-attachment: scroll; background-position: 10% center }
+  .signup { margin: 0 }
+  header { padding: 12px 14px 0 }
+  .brand, header button { height: 36px; padding: 0 12px; font-size: 14px }
+  .brand { padding-left: 6px; font-size: 19px }
+  .brand img { width: 26px }
+  .game { padding: 14px 18px 18px }
+  main { padding: 10px 12px 18px }
+  .game .lobby, .board { gap: 12px }
+  .board { grid-template-columns: minmax(0, 1fr) 230px }
+  .standings .face { width: 33px }
+  .standings small { display: none }
+}
+@media (max-width: 680px) {
+  .paper, dialog { padding: 18px 16px 20px; border-radius: 20px }
+  h2, .settings h2 { font-size: 28px; margin-bottom: 16px; text-align: center }
+  .field { margin: 5px 0 13px }
+  .field input { padding-block: 10px }
+  .pick-label { margin-bottom: 8px }
+  .picker { margin: 0 -7px; gap: 5px }
+  .picker > button { width: 24px }
+  #avatars { gap: 6px }
+  .avatar { border-radius: 12px }
+  .actions { gap: 9px; margin-top: 16px }
+  .actions button { font-size: 18px; padding: 7px 8px; min-height: 48px; gap: 5px }
+  .actions svg { width: 18px }
+  .game .lobby, .board { display: flex; flex-direction: column }
+  .game .invite { display: none }
+  .invite h2 { font-size: 23px; margin: 0 }
+
+  .game-bar { font-size: 14px; margin-bottom: 8px; padding-bottom: 6px }
+  .game-bar > span:last-child { padding: 5px 8px; white-space: nowrap }
+  .game-bar > b { white-space: nowrap }
+  .game-bar .identity small { display: none }
+  .game-bar .library-button { font-size: 13px; gap: 4px; padding-inline: 6px }
+  .game-bar .library-button svg { display: none }
+  .library-heading h3 { font-size: 20px }
+
+  .identity .face { width: 32px }
+  .libraries button { padding: 8px; font-size: 14px; gap: 5px }
+  .libraries small { font-size: 12px }
+  .round-options { gap: 6px; justify-content: space-between }
+  .round-options label { font-size: 14px; gap: 5px }
+  .round-options select { padding: 5px; font-size: 16px }
+  .playing main { padding-inline: 6px }
+  .playing .game { padding: 10px 10px 16px }
+  .turn-title { font-size: 23px }
+  .turn-title .face { width: 38px }
+  .board-controls { font-size: 14px }
+  .scores h3 { margin: 0 0 10px; font-size: 21px }
+  .standings li { margin-bottom: 5px; padding: 5px 8px }
+}
+@media (max-width: 385px) {
+  .game-bar { gap: 4px; font-size: 12px }
+  .game-bar .identity { gap: 3px }
+  .game-bar .identity .face { width: 26px }
+  .game-bar > span:last-child { gap: 4px; padding: 5px }
+  .game-bar > span:last-child svg { width: 15px }
+  .game-bar .library-button { padding: 5px; font-size: 12px }
+  .board-controls { font-size: 13px }
+  .board-controls button { padding: 8px 10px }
+  .actions button { font-size: 16px }
+  .actions svg { display: none }
+  .tools button { font-size: 12px; padding: 0 8px }
+  .picker > button { width: 24px }
+  .round-options label { font-size: 13px }
+}
+.avatar-preview {
+  width: 100%;
+  background: #fffaf0;
+  padding: 6px 12px;
+  justify-content: flex-start;
+}
+.avatar-preview span:nth-child(2) { margin-right: auto }
+.avatar-preview .face { width: 40px }
+.picker { margin: 0 }
+.picker > button { flex-shrink: 0 }
+#avatars { min-width: 0 }
+dialog {
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  padding: 20px 22px;
+}
+dialog[open] { display: flex; flex-direction: column }
+dialog h2 { font-size: clamp(24px, 4vw, 32px); margin-bottom: 14px }
+dialog .primary { flex-shrink: 0; min-height: 42px; margin-top: 12px }
+dialog form { flex-shrink: 0 }
+.details-body, .topics { min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain }
+.details-body .invite .qr { width: min(240px, 65vw, 38svh) }
+.details-body .browse { margin-top: 6px }
+.details-body .libraries { margin-bottom: 0 }
+.details-body .people { grid-template-columns: 1fr }
+.topics summary { overflow-wrap: anywhere }
+.topics small { padding-left: 6px }
+.topics details { padding-block: 10px }
+#rules ol { margin: 0; padding-left: 20px }
+#rules li { margin-bottom: 8px; font-size: 15px }
+#notice { z-index: 4 }
+.game-bar .identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.game-bar .identity { min-width: 0 }
+.game-bar > b { white-space: nowrap }
+.game-bar > span:last-child { white-space: nowrap }
+.game .lobby { align-items: center; gap: 24px }
+.game .invite .qr { width: min(100%, 185px, 35svh) }
+.game .invite button { padding: 9px }
+.settings h2 { margin-bottom: 14px }
+.lobby-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin-top: 15px;
+  gap: 9px;
+}
+.lobby-actions button { padding: 10px 8px; background: #fff9eb; font-size: 15px; color: var(--purple) }
+.lobby-actions svg { flex-shrink: 0 }
+.invite-button { display: none }
+.screen-link { margin-top: 16px; font-size: 15px }
+.settings p { margin-top: 15px }
+.score-button { margin: 10px auto 0; color: var(--purple); padding: 7px 12px; font-size: 15px }
+.board .score-button { display: none }
+.board .scores { min-height: 0 }
+.board .standings { max-height: min(52svh, 480px); overflow: auto; padding-right: 4px }
+.board .standings li { margin-bottom: 6px; padding: 5px 8px }
+.board .standings .face { width: 34px }
+.board .standings small { display: none }
+.board .scores h3 { margin: 6px 0 10px }
+.board-controls { min-height: 38px }
+.results h2 { margin-bottom: 12px }
+.results h3 { margin: 10px 0; overflow-wrap: anywhere }
+.results .primary { margin-top: 14px }
+.results .winner img { width: 78px }
+.summary-scores li { margin-bottom: 6px; padding: 5px 10px }
+.summary-scores .face { width: 34px }
+.summary-scores .identity small { display: none }
+.summary-scores strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.score-button svg { width: 18px }
+.turn-title strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.turn-title { min-width: 0 }
+.screen .game .invite .qr { width: min(100%, 220px, 35svh) }
+@media (max-width: 900px) {
+  .game-bar .identity small { display: none }
+  .game .lobby { gap: 14px }
+  .game .invite button { font-size: 13px }
+  .screen .turn-title { font-size: 25px }
+  .board .standings { max-height: min(55svh, 480px) }
+  .home .signup h2 { margin-bottom: 12px }
+  .home .browse { margin-top: 12px }
+  .home .field { margin-bottom: 12px }
+  .home .actions { margin-top: 16px }
+}
+@media (max-width: 680px) {
+  .game .lobby { align-items: stretch }
+  .lobby-actions .invite-button { display: flex }
+  .lobby-actions button:last-child { grid-column: 1 / -1 }
+  .screen .game .invite { display: block }
+  .screen .invite h2 { display: none }
+  .screen .invite .qr { width: min(180px, 25svh); margin: 6px auto }
+  .screen .lobby-actions .invite-button { display: none }
+  .screen .lobby-actions button { grid-column: 1 / -1 }
+  .screen .settings h2 { display: none }
+  .screen .settings p { margin-top: 12px }
+  .game .lobby { gap: 10px }
+  .game .settings h2 { font-size: 25px; margin-bottom: 12px }
+  .board .scores { display: none }
+  .board .score-button { display: flex; margin: 0 auto }
+  .board { gap: 8px }
+  .wheel, .screen .wheel { width: min(100%, max(275px, 100svh - 276px)); margin: 7px auto 13px }
+  .screen .wheel { width: min(100%, max(275px, 100svh - 254px)) }
+  .board-controls { min-height: 34px }
+  .board-controls button { padding-block: 6px }
+  .results .winner { font-size: 24px }
+  .results .winner img { width: 65px }
+  .results .primary { min-height: 46px; font-size: 19px }
+  .summary-scores .face { width: 30px }
+  .summary-scores li { padding: 4px 8px }
+  .summary-scores .played { font-size: 20px; width: 28px }
+  .signup::before { height: 40px; width: 20px }
+  .home .field input { padding-block: 8px }
+  .home .field { margin-block: 4px 10px }
+  .home .browse { margin-top: 10px; font-size: 14px }
+  .home .actions { margin-top: 13px }
+  .home .signup h2 { font-size: 25px; margin-bottom: 10px }
+  .avatar-preview { padding-block: 4px }
+  .avatar-preview .face { width: 36px }
+  .libraries button { padding: 7px 6px; font-size: 13px }
+  .libraries button svg { width: 16px }
+  .libraries small { display: none }
+  .lobby-actions button { font-size: 14px; gap: 5px }
+  .lobby-actions svg { width: 18px }
+  .settings p { font-size: 14px }
+  .round-options label { font-size: 14px }
+  .details-body .people .face { width: 36px }
+  .topics summary { font-size: 15px }
+  .topics small { font-size: 12px }
+  .picker { margin: 0 -8px }
+  #avatars { grid-template-columns: repeat(4, 1fr) }
+  .picker > button { width: 26px }
+  .home main { padding-bottom: 16px }
+}
+@media (max-width: 385px) {
+  .brand { font-size: 17px }
+  .brand img { width: 23px }
+  .tools button { gap: 4px }
+  .tools svg { width: 16px }
+  .lobby-actions button { font-size: 13px; padding-inline: 5px }
+  .round-options label { font-size: 13px }
+  .round-options select { padding: 4px }
+  .signup::before { left: 7%; width: 16px; height: 32px }
+  .home .signup h2 { font-size: 23px }
+  .home .actions button { min-height: 44px }
+  .game .primary { min-height: 45px; font-size: 19px }
+  .game-bar .identity .face { width: 25px }
+  .screen .settings h2 { display: none }
+}
+@media (max-height: 640px) and (max-width: 680px) {
+  header { padding-top: 6px }
+  main, .playing main { padding-block: 6px 14px }
+  .home main { gap: 6px; padding-block: 4px 14px }
+  .home .signup { padding-block: 12px 14px }
+  .game-bar { margin-bottom: 4px; padding-bottom: 4px }
+  .playing .game { padding-block: 9px 13px }
+  .turn-title { font-size: 20px }
+  .turn-title .face { width: 30px }
+  .wheel, .screen .wheel { width: min(100%, max(250px, 100svh - 240px)) }
+  .board-controls { min-height: 30px }
+  .board-controls button { padding-block: 5px }
+  .summary-scores li:nth-child(n+3) { display: none }
+  .screen .invite .qr { width: 120px }
+  .screen .game .invite .qr { width: 120px }
+  .results h2 { margin-bottom: 6px; font-size: 24px }
+  .results .winner img { width: 48px }
+  .score-button { font-size: 13px }
+}
+@media (min-width: 681px) and (max-height: 620px) {
+  header { padding: 6px 12px 0 }
+  .brand, header button { height: 31px; font-size: 14px }
+  .brand img { width: 23px }
+  main, .home main, .playing main { padding: 6px 10px 13px }
+  .home main { grid-template-columns: 1fr 1fr; gap: 10px }
+  .cover { max-width: 100% }
+  .logo img { max-height: 75svh }
+  .signup, .game { padding: 12px 17px 14px; margin: 0 }
+  .signup::before { width: 18px; height: 32px; left: 6% }
+  .home .signup h2 { font-size: 23px; margin-bottom: 5px }
+  .field input { padding-block: 5px }
+  .home .field { margin-block: 3px 6px }
+  .avatar-preview { padding-block: 3px }
+  .avatar-preview .face { width: 30px }
+  .home .actions { margin-top: 8px; gap: 8px }
+  .home .actions button { min-height: 38px; font-size: 17px; padding: 6px 8px }
+  .home .browse { margin-top: 8px; padding: 4px; font-size: 14px }
+  .game-bar { padding-bottom: 5px; margin-bottom: 6px; font-size: 14px }
+  .game-bar .face { width: 28px }
+  .game-bar > span:last-child { padding-block: 3px }
+  .game .lobby { grid-template-columns: 27% 1fr }
+  .game .invite .qr { width: min(35svh, 130px) }
+  .game .invite h2, .settings h2 { font-size: 22px; margin-bottom: 6px }
+  .code { font-size: 25px }
+  .lobby-actions { margin-top: 7px }
+  .lobby-actions button { padding-block: 6px; font-size: 14px }
+  .settings p, .screen-link { margin-top: 9px; font-size: 14px }
+  .game .primary { margin-top: 8px; min-height: 35px; padding: 4px 8px; font-size: 18px }
+  .playing .game { padding-block: 7px 12px }
+  .board { grid-template-columns: minmax(0,1fr) 240px; gap: 14px }
+  .turn { display: grid; grid-template-columns: auto minmax(120px, 1fr); align-items: center; gap: 5px 16px }
+  .wheel, .screen .wheel { width: min(100svh - 130px, 44vw); grid-area: 1 / 1 / 3 / 2; margin: 0 }
+  .turn-title, .screen .turn-title { font-size: 21px; align-self: end; flex-direction: column }
+  .turn-title strong { white-space: normal; text-align: center }
+  .board-controls { align-self: start; flex-direction: column; font-size: 14px }
+  .board .standings { max-height: calc(100svh - 170px) }
+  .board .scores h3 { font-size: 20px }
+  .game .results { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-items: center; max-width: 620px }
+  .results h2 { font-size: 23px; margin: 0 }
+  .results h3 { font-size: 19px; margin: 6px 0 }
+  .results .winner { font-size: 20px }
+  .results .winner img { width: 50px }
+  .summary-scores { grid-area: 1 / 2 / 4 / 3 }
+  .summary-scores li { font-size: 14px; padding: 4px 6px }
+  .results .score-button, .results .primary, .results p { grid-column: 1 / -1 }
+  .results p { margin-top: 6px }
+  .results .score-button { margin-top: 6px; font-size: 14px; padding: 4px 8px }
+  .results .primary { margin-top: 6px }
+  #avatars { grid-template-columns: repeat(6,1fr) }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Kiko’s Letras · Kokolabs",
+  "short_name": "Kiko’s Letras",
+  "description": "Juego de palabras en español con una ruleta de letras y temas al azar.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#38204d",
+  "background_color": "#38204d",
+  "icons": [
+    {"src": "/assets/letras-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/letras-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/letras-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

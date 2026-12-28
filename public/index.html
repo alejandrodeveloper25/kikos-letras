@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#38204d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kiko’s Letras">
+  <title>Kiko’s Letras · Kokolabs</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" sizes="192x192" href="/assets/letras-192.png">
+  <link rel="apple-touch-icon" href="/assets/letras-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/avatars.css">
+  <script defer src="/socket.io/socket.io.js"></script>
+  <script defer src="/assets/lucide.js"></script>
+  <script defer src="/avatars.js"></script>
+  <script defer src="/libraries.js"></script>
+  <script defer src="/game.js"></script>
+  <script defer src="/pwa.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/assets/koko-mark.svg" alt="">Kokolabs</div>
+    <div class="tools">
+      <button id="leave" hidden>Salir</button>
+      <button id="help">¿Cómo jugar?</button>
+    </div>
+  </header>
+  <main id="app"></main>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="avatars-dialog" aria-labelledby="avatar-title">
+    <h2 id="avatar-title">Elige tu avatar</h2>
+    <div class="picker">
+      <button type="button" data-page="-1" aria-label="Avatares anteriores"></button>
+      <div id="avatars"></div>
+      <button type="button" data-page="1" aria-label="Más avatares"></button>
+    </div>
+    <form method="dialog"><button class="primary">Listo</button></form>
+  </dialog>
+  <dialog id="details" aria-labelledby="details-title">
+    <h2 id="details-title"></h2>
+    <div class="details-body"></div>
+    <form method="dialog"><button class="primary">Cerrar</button></form>
+  </dialog>
+  <dialog id="rules">
+    <h2>¿Cómo jugar?</h2>
+    <ol class="topics">
+      <li>Crea una sala o entra con el código. El anfitrión puede abrir la pantalla del grupo en un televisor.</li>
+      <li>En cada ronda sale un tema al azar. Cuando sea tu turno, di una palabra en voz alta y toca su inicial en la ruleta.</li>
+      <li>Si el tema es «Animales» y dices «gato», toca la G. Cada letra se usa una sola vez por ronda.</li>
+      <li>Cada letra vale un punto. Si pasas o se acaba el tiempo, sigue otra persona. Gana quien más puntos tenga al final.</li>
+    </ol>
+    <form method="dialog"><button class="primary">¡Entendido!</button></form>
+  </dialog>
+  <dialog id="catalog">
+    <h2>Bibliotecas de temas</h2>
+    <div class="topics"></div>
+    <form method="dialog"><button class="primary">Cerrar</button></form>
+  </dialog>
+  <dialog id="exit">
+    <h2>¿Salir de la sala?</h2>
+    <p>Dejarás de participar en esta partida.</p>
+    <form method="dialog" class="actions">
+      <button>Cancelar</button>
+      <button class="primary" value="leave">Salir</button>
+    </form>
+  </dialog>
+</body>
+</html>

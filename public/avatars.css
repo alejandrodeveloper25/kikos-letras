@@ -1,0 +1,32 @@
+.face {
+  position: relative;
+  vertical-align: middle;
+  mask-image: radial-gradient(ellipse, black 58%, transparent 70%);
+}
+.face.face-kiko {
+  background: url('/assets/icon-192.png') center / cover no-repeat;
+  mask-image: none;
+  border-radius: 25%;
+}
+.eyelid {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: var(--lid);
+  transform: translate(-50%, -50%) scaleY(0);
+}
+.eyelid::after {
+  content: '';
+  position: absolute;
+  inset: 15% 5% 45%;
+  border-bottom: 2px solid #241126;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eyelid {animation: blink 4.1s var(--delay) infinite}
+  @keyframes blink {
+    0%, 92%, 99%, 100% {transform: translate(-50%, -50%) scaleY(0); opacity: 0}
+    94%, 96% {transform: translate(-50%, -50%) scaleY(1); opacity: 1}
+  }
+}
