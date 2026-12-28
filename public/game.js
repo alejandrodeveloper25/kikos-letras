@@ -11,6 +11,8 @@ let page = Math.floor(profile.avatar / 12)
 let state
 let offset = 0
 let pending = false
+let settingsDraft
+let queuedSettings
 let noticeTimer
 
 function esc(value) {
@@ -38,10 +40,19 @@ function notify(message) {
 
 function send(action, payload = {}) {
   if (!socket.connected) return notify('Reconectando con la sala…')
-  if (pending) return
+  if (pending) {
+    if (action === 'configure') queuedSettings = payload
+    return
+  }
   pending = true
   socket.timeout(8000).emit(action, payload, (error, reply) => {
     pending = false
+    if (action === 'configure') {
+      const queued = queuedSettings
+      queuedSettings = undefined
+      if (queued && !error && reply.ok) return send('configure', queued)
+      settingsDraft = undefined
+    }
     if (error) return notify('Se perdió la conexión. Intenta de nuevo.')
     if (!reply.ok) {
       if (action === 'resume' || action === 'watch') reset()
@@ -60,6 +71,7 @@ function send(action, payload = {}) {
 
 function reset() {
   state = session = screen = null
+  settingsDraft = queuedSettings = undefined
   sessionStorage.removeItem('letras')
   history.replaceState(null, '', '/')
   landing()
@@ -138,6 +150,7 @@ function people() {
 
 function lobby(host) {
   const count = state.players.filter(player => player.online).length
+  const settings = settingsDraft || state
   const options = (values, current) => values.map(value =>
     `<option ${value === current ? 'selected' : ''}>${value}</option>`).join('')
   return `<div class="lobby">
@@ -148,15 +161,15 @@ function lobby(host) {
     <section class="settings">
       <h2>${host ? 'Prepara la partida' : 'Sala de espera'}</h2>
       <div class="round-options">
-        <label>Rondas ${host ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), state.rounds)}</select>` : state.rounds}</label>
-        <label>Segundos por turno ${host ? `<select id="seconds">${options([10, 15, 20, 30], state.seconds)}</select>` : state.seconds}</label>
+        <label>Rondas ${host ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), settings.rounds)}</select>` : state.rounds}</label>
+        <label>Segundos por turno ${host ? `<select id="seconds">${options([10, 15, 20, 30], settings.seconds)}</select>` : state.seconds}</label>
       </div>
       <div class="lobby-actions">
         <button class="invite-button" data-action="invite">${icon('qr-code')} Invitar</button>
         <button data-action="people">${icon('users')} Jugadores · ${count}</button>
-        <button data-action="libraries">${icon('library', 20)} Bibliotecas · ${state.libraries.length} de ${state.options.length}</button>
+        <button data-action="libraries">${icon('library', 20)} Bibliotecas · ${settings.libraries.length} de ${state.options.length}</button>
       </div>
-      ${host ? `<button class="primary" data-action="start" ${count < 2 ? 'disabled' : ''}>${icon('play')} Iniciar partida</button>
+      ${host ? `<button class="primary" data-action="start" ${count < 2 || settingsDraft ? 'disabled' : ''}>${icon('play')} Iniciar partida</button>
         ${count < 2 ? '<p>Invita a otra persona para empezar.</p>' : ''}
         <a class="screen-link" target="_blank" rel="noopener" href="/?screen=${state.code}">${icon('monitor')} Abrir pantalla del grupo</a>` :
         '<p>El anfitrión iniciará la partida.</p>'}
@@ -174,7 +187,7 @@ function showDetails(title, content) {
 function libraryOptions() {
   const host = state.host === state.me
   return `<div class="libraries">${state.options.map(name => {
-    const selected = state.libraries.includes(name)
+    const selected = (settingsDraft || state).libraries.includes(name)
     return `<button data-library="${esc(name)}" aria-pressed="${selected}" ${host ? '' : 'disabled'}>
       ${icon(selected ? 'check-circle-2' : 'circle', 18)}
       <span><strong>${esc(name)}</strong><small>${libraries[name].slice(0, 2).join(' · ')}</small></span>
@@ -288,7 +301,7 @@ socket.on('state', next => {
   }
   if (details.open && details.querySelector('.libraries')) {
     for (const button of details.querySelectorAll('[data-library]')) {
-      const selected = next.libraries.includes(button.dataset.library)
+      const selected = (settingsDraft || next).libraries.includes(button.dataset.library)
       button.setAttribute('aria-pressed', selected)
       button.querySelector('svg').outerHTML = icon(selected ? 'check-circle-2' : 'circle', 18)
       button.disabled = next.host !== next.me
@@ -319,6 +332,7 @@ socket.on('connect', () => {
 })
 socket.on('disconnect', reason => {
   pending = false
+  settingsDraft = queuedSettings = undefined
   if (reason === 'io server disconnect') {
     reset()
     notify('La sesión se abrió en otra pestaña.')
@@ -339,12 +353,15 @@ app.addEventListener('submit', event => {
   send(code ? 'join' : 'create', { ...profile, code })
 })
 
-function configure(libraries = state.libraries) {
-  send('configure', {
+function configure(libraries = (settingsDraft || state).libraries) {
+  if (!socket.connected) return notify('Reconectando con la sala…')
+  settingsDraft = {
     rounds: Number(document.querySelector('#rounds').value),
     seconds: Number(document.querySelector('#seconds').value),
     libraries
-  })
+  }
+  document.querySelector('[data-action="start"]').disabled = true
+  send('configure', settingsDraft)
 }
 
 app.addEventListener('change', event => {
@@ -364,9 +381,10 @@ document.addEventListener('click', event => {
     picker()
   }
   if (library) {
-    const libraries = state.libraries.includes(library)
-      ? state.libraries.filter(name => name !== library)
-      : state.options.filter(name => state.libraries.includes(name) || name === library)
+    const current = (settingsDraft || state).libraries
+    const libraries = current.includes(library)
+      ? current.filter(name => name !== library)
+      : state.options.filter(name => current.includes(name) || name === library)
     if (!libraries.length) return notify('Elige al menos una biblioteca.')
     configure(libraries)
   }

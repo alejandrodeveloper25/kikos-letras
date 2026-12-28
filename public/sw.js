@@ -1,6 +1,6 @@
 'use strict'
 
-const version = 'kiko-letras-v4'
+const version = 'kiko-letras-v5'
 const shell = [
   '/', '/manifest.webmanifest', '/pwa.js', '/style.css', '/avatars.css',
   '/game.js', '/avatars.js', '/libraries.js', '/assets/lucide.js',
