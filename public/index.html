@@ -17,6 +17,9 @@
   <script defer src="/assets/lucide.js"></script>
   <script defer src="/avatars.js"></script>
   <script defer src="/libraries.js"></script>
+  <script defer src="/hints.js"></script>
+  <script defer src="/narration.js"></script>
+  <script defer src="/sound.js"></script>
   <script defer src="/game.js"></script>
   <script defer src="/pwa.js"></script>
 </head>
@@ -24,12 +27,20 @@
   <header>
     <div class="brand"><img src="/assets/koko-mark.svg" alt="">Kokolabs</div>
     <div class="tools">
+      <button id="sound" aria-label="Sonido" title="Sonido" aria-haspopup="dialog"></button>
       <button id="leave" hidden>Salir</button>
       <button id="help">¿Cómo jugar?</button>
     </div>
   </header>
   <main id="app"></main>
   <div id="notice" role="status" hidden></div>
+  <dialog id="sound-dialog" aria-labelledby="sound-title">
+    <h2 id="sound-title">Sonido</h2>
+    <label>Música de la biblioteca <input id="music" type="checkbox"></label>
+    <label>Efectos de juego <input id="effects" type="checkbox"></label>
+    <button id="voice" hidden></button>
+    <form method="dialog"><button class="primary">Listo</button></form>
+  </dialog>
   <dialog id="avatars-dialog" aria-labelledby="avatar-title">
     <h2 id="avatar-title">Elige tu avatar</h2>
     <div class="picker">
@@ -44,13 +55,48 @@
     <div class="details-body"></div>
     <form method="dialog"><button class="primary">Cerrar</button></form>
   </dialog>
+  <dialog id="topic-dialog" aria-labelledby="topic-title">
+    <h2 id="topic-title">Libro del grupo</h2>
+    <form>
+      <label for="topic">Tu tema secreto</label>
+      <input id="topic" name="topic" required maxlength="48" placeholder="Cosas que hay en casa de la abuela" autocomplete="off">
+      <p>Solo tú verás tu tema hasta que Kiko lo sortee. Para incluirlo, el anfitrión debe elegir «Mezclar temas» o «Solo el grupo» en Bibliotecas.</p>
+      <button class="primary">Guardar tema</button>
+      <div class="actions">
+        <button type="button" data-action="remove-topic">Retirar</button>
+        <button type="button" data-action="cancel-topic">Cerrar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="weekly-card" aria-labelledby="weekly-title">
+    <h2 id="weekly-title">Reto de la semana</h2>
+    <canvas width="800" height="850" aria-label="Resultado del reto semanal"></canvas>
+    <div class="actions">
+      <button data-action="share-card" class="purple">Compartir</button>
+      <button data-action="save-card">Guardar</button>
+    </div>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
   <dialog id="rules">
     <h2>¿Cómo jugar?</h2>
     <ol class="topics">
       <li>Crea una sala o entra con el código. El anfitrión puede abrir la pantalla del grupo en un televisor.</li>
-      <li>En cada ronda sale un tema al azar. Cuando sea tu turno, di una palabra en voz alta y toca su inicial en la ruleta.</li>
+      <li>Kiko abre el libro y anuncia el tema. Usa el botón de voz para elegir en qué pantalla se escucha.</li>
+      <li>Cuando sea tu turno, di una palabra en voz alta y toca su inicial en la ruleta.</li>
       <li>Si el tema es «Animales» y dices «gato», toca la G. Cada letra se usa una sola vez por ronda.</li>
-      <li>Cada letra vale un punto. Si pasas o se acaba el tiempo, sigue otra persona. Gana quien más puntos tenga al final.</li>
+      <li><b>Clásico.</b> Cada persona tiene un turno por ronda. Cada letra vale un punto.</li>
+      <li><b>Cadena de palabras.</b> La primera palabra es libre. Después, empieza con la letra destacada. Toca la última letra de tu palabra. Puedes repetir letras. Cada respuesta vale un punto.</li>
+      <li><b>Letra libre.</b> En Clásico y Eliminación, el anfitrión puede devolver una letra usada a la ruleta una vez por ronda.</li>
+      <li><b>Pistas de Kiko.</b> El libro muestra un ejemplo para cada tema de las bibliotecas. Esa palabra queda reservada y su inicial sigue disponible.</li>
+      <li><b>Reto de la semana.</b> Todos los grupos juegan los mismos cinco temas en Clásico con diez segundos por turno. Comparte la tarjeta al terminar.</li>
+      <li><b>Eliminación.</b> Los turnos se repiten. Si pasas o se acaba el tiempo, quedas fuera de la ronda. El último en juego suma un punto. Si se agotan las letras, todos los que siguen suman un punto.</li>
+      <li><b>¿Vale esa palabra?</b> Si está activada, el anfitrión puede pausar y revisar la última letra. Al rechazarla, la letra vuelve a la ruleta y se quita el punto o se elimina al jugador de la ronda.</li>
+      <li><b>Desempate relámpago.</b> Si está activado, quienes empaten en primer lugar juegan a eliminación con un tema nuevo y cinco segundos por turno.</li>
+      <li><b>Libro del grupo.</b> Cada jugador aporta un tema secreto. El anfitrión puede mezclarlos con las bibliotecas o usar solo los del grupo.</li>
+      <li><b>Por equipos.</b> Rojo y Azul se alternan. En Clásico se suman los puntos de los integrantes. En Eliminación, el último equipo en juego gana un punto.</li>
+      <li><b>Comodín de rescate.</b> En Eliminación, te salva automáticamente una vez por partida si se acaba tu tiempo. Pasar te deja fuera de la ronda.</li>
+      <li><b>Letras difíciles.</b> En Clásico, las tres letras doradas valen dos puntos cada una.</li>
+      <li>Todos vuelven a jugar en la siguiente ronda. Gana quien más puntos tenga al final.</li>
     </ol>
     <form method="dialog"><button class="primary">¡Entendido!</button></form>
   </dialog>

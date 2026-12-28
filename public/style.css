@@ -677,3 +677,306 @@ dialog form { flex-shrink: 0 }
   .results .primary { margin-top: 6px }
   #avatars { grid-template-columns: repeat(6,1fr) }
 }
+
+/* Round presentation */
+#voice { gap: 6px; color: #176061 }
+#sound { padding-inline: 12px; color: #176061 }
+#sound-dialog { width: min(92%, 360px); gap: 10px }
+#sound-dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+#sound-dialog input { width: 22px; height: 22px; accent-color: #176061; cursor: pointer }
+#voice[aria-pressed=false] { color: #623444 }
+.intro .game { max-width: 740px }
+.story { text-align: center }
+.storybook {
+  width: min(100%, 500px, 75svh);
+  container-type: inline-size;
+  margin: 0 auto 20px;
+  perspective: 900px;
+}
+.reader {
+  width: 100%;
+  height: 30cqw;
+  background: url('/assets/kiko-libro.webp') center top / 100% auto no-repeat;
+}
+.pages {
+  position: relative;
+  margin: -2cqw 1cqw 0;
+  min-height: 45cqw;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  padding: 5cqw;
+  border: 1.5cqw solid #165354;
+  border-radius: 4cqw;
+  background: linear-gradient(to right, #fce8c2, #fffdf1 43%, #ead5b6 50%, #fffdf1 57%, #fce8c2);
+  box-shadow: inset 0 -1.2cqw #e1c196, 0 1.1cqw #113939, 0 2cqw 3cqw #48211436;
+}
+.pages span { font: 800 4.3cqw 'DM Sans', sans-serif; color: #87552c }
+.pages h2 { font-size: 8cqw; text-wrap: balance; margin: 2cqw 0 0; color: #70234b }
+.cover-page {
+  position: absolute;
+  inset: -1.5cqw -1.5cqw -1.5cqw 50%;
+  display: grid;
+  place-items: center;
+  border: 1.2cqw solid #124f51;
+  border-radius: 0 4cqw 4cqw 0;
+  box-shadow: inset 0 0 0 .6cqw #ecc47c;
+  color: #ffda84;
+  background: linear-gradient(90deg, #1b4747, #227978);
+  transform-origin: left;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-page { animation: open-book .95s ease-in-out both }
+  .pages :is(span, h2) { animation: reveal-theme .4s .47s ease-out both }
+  @keyframes open-book {
+    0% { opacity: 1; transform: rotateY(-180deg) }
+    85% { opacity: 1; transform: rotateY(-8deg) }
+    100% { opacity: 0; transform: rotateY(0) }
+  }
+  @keyframes reveal-theme {
+    from { opacity: 0; transform: translateY(8px) }
+    to { opacity: 1; transform: translateY(0) }
+  }
+}
+.standings .eliminated { background: #eee4da; color: #715c56 }
+.out, .round-point { font-size: 13px; font-weight: 800; color: #913c35 }
+.round-point { color: #176061 }
+.game .results h2 { overflow-wrap: anywhere }
+.extra-rules, .result-actions, .review-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.extra-rules { margin-top: 12px }
+.extra-rules button, .review-button, .result-actions .score-button {
+  font-size: 14px;
+  padding: 8px 10px;
+  color: #623444;
+  background: #fffaf0;
+}
+.extra-rules button { flex: 1 }
+.extra-rules button[aria-pressed=true] {
+  background: #d9f3e9;
+  border-color: #3d8a7c;
+  color: #175b58;
+}
+.extra-rules svg, .review-button svg { flex-shrink: 0 }
+.review-button { color: #852d43; border-color: #ca8d83 }
+.result-actions .score-button { margin: 0; color: #176061 }
+.result-actions { grid-column: 1 / -1; margin-top: 10px }
+.review-card { text-align: center; max-width: 440px; margin: auto }
+.review-card h2 { margin-bottom: 10px }
+.review-topic { font: 600 24px var(--heading); color: #176061 }
+.review-player { margin-top: 16px; font-size: 21px }
+.review-player .played { width: 55px; font-size: 34px; color: #712642; background: #ffdf84 }
+.review-player .face { width: 54px }
+.review-card .actions button { min-height: 46px; padding-inline: 8px }
+.tie-note { color: #176061; margin-top: 12px }
+.spectator { font-size: 13px; color: #735c4d }
+@media (max-width: 680px) {
+  .extra-rules button, .review-button, .result-actions .score-button { font-size: 13px; padding: 6px; gap: 5px }
+  .extra-rules button { min-height: 44px }
+  .result-actions .score-button { white-space: nowrap }
+  .review-card .actions button { font-size: 17px }
+  .review-card p { font-size: 14px }
+  .tie-note { font-size: 14px }
+  .screen .extra-rules button { min-height: 36px }
+  .screen .game .invite .qr { width: min(155px, 23svh) }
+}
+@media (max-width: 385px) {
+  .extra-rules button, .review-button, .result-actions .score-button { font-size: 12px }
+  .result-actions svg { display: none }
+  .summary-scores li { font-size: 14px; gap: 5px }
+  .summary-scores .played { width: 24px }
+}
+@media (max-height: 640px) and (max-width: 680px) {
+  .extra-rules { margin-top: 7px }
+  .game .settings h2 { margin-bottom: 6px }
+  .settings .round-options { gap: 6px }
+  .game .settings .primary { margin-top: 10px }
+  .settings .screen-link { margin-top: 12px }
+  .lobby-actions { margin-top: 8px }
+  .settings p { margin-top: 8px }
+  .screen .game .invite .qr { width: 105px }
+  .screen .lobby-actions button { padding-block: 6px }
+  .screen .settings p { margin-top: 6px }
+  .screen .round-options { gap: 6px }
+  .result-actions { margin-top: 6px }
+}
+@media (min-width: 681px) and (max-height: 620px) {
+  .extra-rules { margin-top: 6px }
+  .extra-rules button { padding: 5px; font-size: 13px }
+  .result-actions { margin-top: 6px }
+  .result-actions .score-button, .review-button { padding: 4px 8px }
+  .review-card .actions { margin-top: 12px }
+  .review-card p { margin-top: 10px }
+  .story { position: relative }
+  .story .tie-note { position: absolute; right: 0; top: 0; max-width: 45%; font-size: 14px }
+}
+@media (max-width: 680px) {
+  .tools button { font-size: 13px; padding-inline: 8px; gap: 4px }
+  .tools button svg { width: 16px }
+  .round-options { justify-content: center; gap: 10px }
+  .round-options label:first-child { width: 100%; justify-content: center }
+  .screen .round-options label:first-child { width: auto }
+  .intro .game { padding: 12px 12px 20px }
+  .story .turn-title { font-size: 22px }
+}
+@media (max-width: 460px) {
+  body:not(.home) .brand { font-size: 0; gap: 0; padding: 0 6px }
+  #help { font-size: 0; gap: 0; padding: 0 9px }
+  #help svg { width: 20px }
+}
+@media (max-height: 620px) and (min-width: 681px) {
+  .story { display: flex; justify-content: center; align-items: center; gap: 16px }
+  .storybook { width: min(45vw, 100svh - 132px); margin: 0 }
+  .story .turn-title { flex: 1; min-width: 0 }
+  .round-options label { font-size: 14px; gap: 6px }
+  .round-options select { font-size: 15px; padding: 4px }
+  .game .settings h2 { margin-bottom: 5px }
+}
+
+/* Group book and optional rules */
+.rule-list { display: grid; gap: 8px }
+.rule-list button, .sources button {
+  text-align: left;
+  padding: 10px 12px;
+  background: #fffaf0;
+  font-size: 15px;
+}
+.rule-list button { justify-content: flex-start }
+.rule-list svg { flex-shrink: 0 }
+.rule-list small { display: block; font-size: 13px; font-weight: 600 }
+.rule-list button[aria-pressed=true], .sources button[aria-pressed=true] {
+  border-color: #3d8a7c;
+  background: #d9f3e9;
+  color: #175b58;
+}
+.sources { display: flex; gap: 6px; margin-bottom: 14px }
+.sources button { flex: 1; font-size: 13px; text-align: center; padding: 8px }
+#topic-dialog input { margin-top: 8px; font-size: 16px }
+#topic-dialog p { font-size: 14px; margin-top: 10px }
+#topic-dialog .actions { margin-top: 14px }
+#topic-dialog .actions button { font: 700 15px 'DM Sans', sans-serif; min-height: 38px }
+.team-line, .team-scores { display: flex; justify-content: center; gap: 8px; align-items: center }
+.team-line { margin-bottom: 8px; font-size: 14px }
+.team-scores { margin: 10px auto; flex-wrap: wrap }
+.team { padding: 4px 8px; border-radius: 12px; font: 800 13px 'DM Sans', sans-serif; white-space: nowrap }
+.team.red { color: #882740; background: #ffdedb }
+.team.blue { color: #174c85; background: #dbecff }
+.team-scores .team { padding: 7px 12px; font-size: 15px }
+.standings .team { font-size: 12px; padding: 3px 5px }
+.standings .identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.standings:has(.team) small { display: none }
+.standings:has(.team) li { gap: 5px }
+.standings:has(.team) .played { font-size: 17px; width: 23px }
+.rescued { color: #176061; font-size: 12px }
+.key.bonus:not(.taken) {
+  color: #57260b;
+  background: linear-gradient(140deg,#fff6a6,#ffcb23 62%,#f2a419);
+  box-shadow: 0 .7cqw #d27c14, 0 1.1cqw #64264f;
+}
+.bonus-note { color: #814000; margin-top: 8px; font-weight: 800 }
+.hub h2, .pages h2, .review-topic { overflow-wrap: anywhere }
+.hub h2.very-long { font-size: 3.9cqw }
+.pages h2.long { font-size: 6cqw }
+@media (max-width: 680px) {
+  .sources button { font-size: 12px; padding: 6px }
+  .rule-list button { padding: 8px 10px }
+  .rule-list small { font-size: 12px }
+  .team-line { margin-bottom: 5px }
+  .team-scores .team { font-size: 14px }
+  .team { font-size: 12px }
+  .bonus-note { font-size: 14px }
+  .screen .lobby-actions { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .screen .lobby-actions button { grid-column: auto }
+  .settings:has(.team-line) h2 { margin-bottom: 6px }
+  .settings:has(.team-line) .extra-rules { margin-top: 8px }
+  .settings:has(.team-line) .lobby-actions { margin-top: 8px }
+  .settings:has(.team-line) .lobby-actions button { padding-block: 8px }
+  .settings:has(.team-line) .primary { margin-top: 10px }
+  .settings:has(.team-line) .screen-link { margin-top: 12px }
+}
+@media (max-height: 640px) and (max-width: 680px) {
+  .settings:has(.team-line) h2 { display: none }
+  .settings .extra-rules button { min-height: 38px }
+  .settings .lobby-actions button { padding-block: 7px }
+  .settings .screen-link { margin-top: 10px }
+  .settings .primary { min-height: 42px }
+  .settings p { font-size: 13px }
+}
+@media (min-width: 681px) and (max-height: 620px) {
+  .story .bonus-note { position: absolute; right: 0; top: 0; max-width: 45%; font-size: 14px }
+  .team-line { margin-bottom: 5px }
+  .settings:has(.team-line) h2 { display: none }
+  .board .scores:has(.team-scores) .standings { max-height: calc(100svh - 218px) }
+  .team-scores .team { font-size: 13px; padding: 4px 6px }
+  .team-scores { margin: 6px auto }
+  .board .scores:has(.team-scores) h3 { margin-bottom: 5px }
+  #topic-dialog .actions { margin-top: 10px }
+}
+
+/* Cadena de palabras, pistas y reto semanal */
+.key.required {
+  background: linear-gradient(#ffd95f, #ffad32);
+  color: #54243b;
+  outline: .7cqw solid #fff;
+  outline-offset: .12cqw;
+  box-shadow: 0 .75cqw #bc591b, 0 1.2cqw #4b148d;
+}
+.wheel:has(.required) .hub span { color: #7d2944; font-size: 4cqw }
+.example {
+  display: block;
+  color: #165354;
+  font-size: 4cqw;
+  margin-top: 1cqw;
+  font-weight: 800;
+}
+.pages:has(.example) h2 { font-size: 6.5cqw }
+.pages:has(.example) h2.long { font-size: 5.3cqw }
+.board-controls .free-button { color: #176061; border-color: #7abca1; font-size: 14px; padding: 7px 9px }
+.release-options { display: grid; grid-template-columns: repeat(6,1fr); gap: 7px }
+.release-options button { padding: 7px; font: 600 23px var(--heading); color: #176061 }
+.weekly-note { margin: 12px 0; color: #176061; font-size: 15px }
+.result-actions [data-action=card] { color: #176061; font-size: 14px; padding: 7px 10px }
+#weekly-card canvas { width: 100%; max-height: 57svh; object-fit: contain; min-height: 0 }
+#weekly-card .actions { margin-top: 12px }
+#weekly-card .actions button { font-size: 17px; padding: 8px 12px; min-height: 40px }
+#weekly-card form button { margin: 12px auto 0; padding: 6px 16px }
+@media (max-width: 680px) {
+  .board-controls:has(.free-button) { gap: 5px }
+  .board-controls:has(.free-button) button { font-size: 12px; padding: 6px }
+  .board-controls:has(.free-button) svg { display: none }
+  .result-actions [data-action=card] { font-size: 13px; padding: 7px }
+  .result-actions [data-action=card] svg { display: none }
+  .release-options { grid-template-columns: repeat(5,1fr) }
+  .rule-list button { padding: 7px 9px }
+}
+@media (max-width: 385px) {
+  .board-controls:has(.free-button) button { font-size: 11px; padding: 6px 4px }
+  .result-actions [data-action=card] { font-size: 12px }
+  .round-options select { max-width: 185px }
+}
+@media (min-width: 681px) and (max-height: 620px) {
+  .weekly-note { margin: 6px auto; font-size: 14px }
+  .board-controls:has(.free-button) { gap: 4px }
+  .board-controls:has(.free-button) button { font-size: 13px; padding: 5px 8px }
+  .rule-list button { padding-block: 6px }
+  .rule-list small { font-size: 12px }
+  .result-actions [data-action=card] { padding: 4px 8px }
+  #weekly-card h2 { margin-bottom: 4px; font-size: 21px }
+  #weekly-card { padding: 12px 18px }
+  #weekly-card canvas { max-height: 49svh }
+}

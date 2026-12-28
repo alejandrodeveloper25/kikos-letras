@@ -17,7 +17,8 @@ function io() {
   function schedule() {
     clearTimeout(poll)
     if (!member) return
-    poll = setTimeout(() => enqueue('sync', {}), phase === 'playing' ? 750 : 1500)
+    const delay = phase === 'intro' ? 350 : ['playing', 'review'].includes(phase) ? 750 : 1500
+    poll = setTimeout(() => enqueue('sync', {}), delay)
   }
 
   async function send({ event, payload, ack }) {

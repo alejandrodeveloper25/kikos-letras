@@ -6,7 +6,7 @@ const { networkInterfaces } = require('node:os')
 const path = require('node:path')
 const express = require('express')
 const { Server } = require('socket.io')
-const { addPlayer, act, broadcast, newRoom, requireAction, finishTurn } = require('./room')
+const { addPlayer, act, broadcast, newRoom, requireAction, advance, playerLeft } = require('./room')
 
 const assets = {
   'lucide.js': 'lucide/dist/umd/lucide.min.js',
@@ -78,7 +78,7 @@ function createGame() {
         if (existing.host === departing.id) {
           existing.host = existing.players.find(other => other.socket)?.id || null
         }
-        if (existing.active === departing.id) finishTurn(existing, null)
+        playerLeft(existing, departing)
         broadcast(existing)
       }
       if (leaving) release()
@@ -135,15 +135,15 @@ function createGame() {
       })
     }
 
-    for (const event of ['configure', 'start', 'play', 'next', 'rematch']) {
+    for (const event of ['configure', 'topic', 'start', 'play', 'free', 'review', 'resolve', 'next', 'rematch']) {
       socket.on(event, (data, ack) => {
         if (typeof ack !== 'function') return
         try {
           requireAction(player?.socket === socket)
-          if (room.phase === 'playing' && Date.now() >= room.deadline) {
-            finishTurn(room, null)
+          if ((room.phase === 'intro' || room.phase === 'playing') && Date.now() >= room.deadline) {
+            advance(room)
             broadcast(room)
-            throw new Error('Se acabó el tiempo.')
+            throw new Error('El turno cambió.')
           }
           act(room, player, event, data)
           ack({ ok: true })

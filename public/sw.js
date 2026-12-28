@@ -1,9 +1,14 @@
 'use strict'
 
-const version = 'kiko-letras-v5'
+const version = 'kiko-letras-v10'
 const shell = [
   '/', '/manifest.webmanifest', '/pwa.js', '/style.css', '/avatars.css',
-  '/game.js', '/avatars.js', '/libraries.js', '/assets/lucide.js',
+  '/game.js', '/avatars.js', '/libraries.js', '/hints.js', '/narration.js', '/assets/lucide.js',
+  '/assets/temas.m4a',
+  '/sound.js', '/sounds/library.mp3', '/sounds/book.mp3',
+  '/sounds/click_002.wav', '/sounds/pluck_001.wav', '/sounds/tick_001.wav',
+  '/sounds/glass_003.wav', '/sounds/select_005.wav', '/sounds/confirmation_002.wav',
+  '/sounds/error_003.wav', '/sounds/maximize_006.wav',
   '/assets/letras-180.png', '/assets/letras-192.png', '/assets/letras-512.png',
   '/assets/letras-maskable.png',
   '/assets/koko-mark.svg', '/assets/biblioteca.webp', '/assets/kiko-libro.webp',
