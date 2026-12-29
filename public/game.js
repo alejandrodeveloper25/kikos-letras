@@ -14,7 +14,8 @@ let pending = false
 let settingsDraft
 let queuedSettings
 let noticeTimer
-const modes = { classic: 'Clásico', duel: 'Duelo contra Kiko', elimination: 'Eliminación', chain: 'Cadena de palabras', weekly: 'Reto semanal' }
+const modes = { classic: 'Clásico', duel: 'Duelo contra Kiko', ladder: 'Escalera de Kiko', elimination: 'Eliminación', chain: 'Cadena de palabras', weekly: 'Reto semanal' }
+const solo = mode => mode === 'duel' || mode === 'ladder'
 const levels = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }
 const voice = document.querySelector('#voice')
 const teamNames = { red: 'Rojo', blue: 'Azul' }
@@ -67,7 +68,7 @@ function speak(text) {
 async function announce() {
   if (!voiceEnabled || state?.phase !== 'intro') return
   if (state.customTheme) {
-    speak('El tema es ' + state.theme)
+    speak('El tema es ' + state.theme + (state.challenge ? '. Reto. ' + state.challenge.label : ''))
     return
   }
   if (!recording) return
@@ -82,9 +83,10 @@ async function announce() {
   announcement.buffer = buffer
   announcement.connect(audio.destination)
   const example = state.hints && hints[state.theme]
-  if (example && remaining - delay - clip[1] > 1) {
+  const extra = state.challenge ? 'Reto. ' + state.challenge.label : example && 'Por ejemplo, ' + example
+  if (extra && remaining - delay - clip[1] > 1) {
     announcement.onended = () => {
-      if (voiceEnabled && state?.phase === 'intro' && state.deadline === deadline) speak('Por ejemplo, ' + example)
+      if (voiceEnabled && state?.phase === 'intro' && state.deadline === deadline) speak(extra)
     }
   }
   announcement.start(audio.currentTime + delay, ...clip)
@@ -260,8 +262,10 @@ function people() {
 
 function availableRules(settings) {
   const hintsRule = ['hints', 'Pistas de Kiko', 'El libro muestra un ejemplo que queda reservado.']
-  if (settings.mode === 'duel') return [hintsRule]
+  const bookRule = ['challenges', 'Libro de los retos', 'Cada tema trae una condición para todas las palabras, incluida la de Kiko.']
+  if (solo(settings.mode)) return [bookRule, hintsRule]
   const rules = [
+    bookRule,
     ['teams', 'Por equipos', 'Se alternan los equipos Rojo y Azul.'],
     ['review', '¿Vale esa palabra?', 'El anfitrión puede revisar la última jugada.'],
     ['tiebreak', 'Desempate relámpago', 'Los líderes juegan con 5 segundos por turno.'],
@@ -286,20 +290,36 @@ function ruleOptions() {
     </button>`).join('')}</div>`
 }
 
+function ladderProgress() {
+  const current = state.round || state.cleared + 1
+  return `<ol class="ladder" aria-label="Progreso en la Escalera de Kiko">
+    ${state.steps.map((step, index) => {
+      const number = index + 1
+      const passed = number <= state.cleared
+      return `<li class="${passed ? 'cleared' : ''}" ${number === current ? 'aria-current="step"' : ''}>
+        <b>${passed ? icon('check', 16) : number}</b>
+        <span>${step.seconds} s</span>
+        <small>${levels[step.difficulty]}</small>
+      </li>`
+    }).join('')}
+  </ol>`
+}
+
 function lobby(host) {
   const count = state.players.filter(player => player.online).length
   const settings = settingsDraft || state
   const book = settings.book || 'standard'
   const topicCount = state.topicCount || 0
   const weekly = settings.weekly
-  const duel = settings.mode === 'duel' && !weekly
-  const ready = duel || count >= 2
+  const individual = solo(settings.mode) && !weekly
+  const ladder = settings.mode === 'ladder' && !weekly
+  const ready = individual || count >= 2
   const bookReady = weekly || book !== 'only' || topicCount >= settings.rounds
   const ruleCount = availableRules(settings).filter(([key]) => settings[key]).length
   const options = (values, current) => values.map(value =>
     `<option ${value === current ? 'selected' : ''}>${value}</option>`).join('')
-  return `<div class="lobby ${duel ? 'duel-lobby' : ''}">
-    ${duel ? '' : `<section class="invite">
+  return `<div class="lobby ${individual ? 'duel-lobby' : ''}">
+    ${individual ? '' : `<section class="invite">
       <h2>Únete a la sala</h2>
       ${invitation()}
     </section>`}
@@ -308,12 +328,13 @@ function lobby(host) {
       ${!weekly && settings.teams ? '<div class="team-line">Por equipos · ' + (state.me ? teamBadge(state.players.find(p => p.id === state.me)) : 'Rojo y Azul') + '</div>' : ''}
       <div class="round-options">
         <label>Modo ${host ? `<select id="mode">${Object.entries(modes).map(([value, name]) =>
-          `<option value="${value}" ${value === 'duel' && count > 1 ? 'disabled' : ''} ${(weekly ? 'weekly' : settings.mode || 'classic') === value ? 'selected' : ''}>${name}</option>`).join('')}</select>` :
+          `<option value="${value}" ${solo(value) && count > 1 ? 'disabled' : ''} ${(weekly ? 'weekly' : settings.mode || 'classic') === value ? 'selected' : ''}>${name}</option>`).join('')}</select>` :
           modes[weekly ? 'weekly' : state.mode || 'classic']}</label>
-        <label>Rondas ${host && !weekly ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), settings.rounds)}</select>` : weekly ? 5 : state.rounds}</label>
-        <label>Segundos por turno ${host && !weekly ? `<select id="seconds">${options([10, 15, 20, 30], settings.seconds)}</select>` : weekly ? 10 : state.seconds}</label>
+        ${ladder ? '' : `<label>Rondas ${host && !weekly ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), settings.rounds)}</select>` : weekly ? 5 : state.rounds}</label>
+        <label>Segundos por turno ${host && !weekly ? `<select id="seconds">${options([10, 15, 20, 30], settings.seconds)}</select>` : weekly ? 10 : state.seconds}</label>`}
       </div>
-      ${duel ? `<div class="duel-settings">
+      ${ladder && state.steps ? `${ladderProgress()}<p class="classic-note">Gana cada duelo para subir. Si empatas o pierdes, repite ese escalón.</p>` : ''}
+      ${individual && !ladder ? `<div class="duel-settings">
         <label for="difficulty">Dificultad de Kiko</label>
         ${host ? `<select id="difficulty">${Object.entries(levels).map(([key, name]) =>
           `<option value="${key}" ${settings.difficulty === key ? 'selected' : ''}>${name}</option>`).join('')}</select>` : levels[settings.difficulty]}
@@ -324,15 +345,15 @@ function lobby(host) {
         <button data-action="rules">${icon('settings-2', 18)} Reglas · ${ruleCount}</button>
         <button data-action="libraries">${icon('library', 18)} ${book === 'only' ? 'Solo el grupo' : book === 'mixed' ? 'Temas mixtos' : 'Bibliotecas · ' + settings.libraries.length}</button>
       </div>`}
-      ${duel ? '' : `<div class="lobby-actions">
+      ${individual ? '' : `<div class="lobby-actions">
         <button class="invite-button" data-action="invite">${icon('qr-code')} Invitar</button>
         <button data-action="people">${icon('users')} Jugadores · ${count}</button>
         ${weekly ? '' : `<button data-action="book" ${screen ? 'disabled' : ''}>${icon('book-open', 20)} Libro del grupo · ${topicCount}${state.topic ? ' ✓' : ''}</button>`}
       </div>`}
-      ${host ? `<button class="primary" data-action="start" ${!ready || !bookReady || settingsDraft ? 'disabled' : ''}>${icon('play')} ${duel ? 'Comenzar duelo' : 'Iniciar partida'}</button>
-        ${!ready ? '<p>Invita a otra persona o elige Duelo contra Kiko.</p>' :
+      ${host ? `<button class="primary" data-action="start" ${!ready || !bookReady || settingsDraft ? 'disabled' : ''}>${icon('play')} ${ladder ? 'Jugar escalón ' + (state.cleared + 1) : individual ? 'Comenzar duelo' : 'Iniciar partida'}</button>
+        ${!ready ? '<p>Invita a otra persona o elige un modo individual.</p>' :
           !bookReady ? `<p>${settings.rounds === 1 ? 'Falta un tema del grupo.' : 'Se necesitan ' + settings.rounds + ' temas distintos.'}</p>` : ''}
-        <a class="screen-link" target="_blank" rel="noopener" href="/?screen=${state.code}">${icon('monitor')} ${duel ? 'Ver en otra pantalla' : 'Abrir pantalla del grupo'}</a>` :
+        <a class="screen-link" target="_blank" rel="noopener" href="/?screen=${state.code}">${icon('monitor')} ${individual ? 'Ver en otra pantalla' : 'Abrir pantalla del grupo'}</a>` :
         '<p>El anfitrión iniciará la partida.</p>'}
     </section>
   </div>`
@@ -348,7 +369,7 @@ function showDetails(title, content) {
 function libraryOptions() {
   const host = state.host === state.me && !screen
   const settings = settingsDraft || state
-  const sources = settings.mode === 'duel' ? '' : `<div class="sources">${Object.entries(bookOptions).map(([key, name]) =>
+  const sources = solo(settings.mode) ? '' : `<div class="sources">${Object.entries(bookOptions).map(([key, name]) =>
     `<button data-book="${key}" aria-pressed="${(settings.book || 'standard') === key}" ${host ? '' : 'disabled'}>${name}</button>`).join('')}</div>`
   if (settings.book === 'only') return sources + '<p>Un tema secreto por persona. Se necesita un tema distinto por ronda.</p>'
   return `${sources}<div class="libraries">${state.options.map(name => {
@@ -393,7 +414,9 @@ function wheel() {
         aria-label="${letter}${required ? ', inicial obligatoria' : ''}${bonus ? ', dos puntos' : ''}${taken ? ', usada' : ''}" ${mine && !taken ? '' : 'disabled'}>${letter}</button>`
     }).join('')}
     <div class="hub">
-      <span>${chain ? (state.requiredLetter ? 'Empieza con ' + state.requiredLetter : 'Inicial libre') : esc(currentLibrary())}</span>
+      ${state.challenge ? `<button class="challenge-label" data-action="challenge" aria-haspopup="dialog">${esc(state.challenge.label)}</button>` : ''}
+      ${chain ? `<span>${state.requiredLetter ? 'Empieza con ' + state.requiredLetter : 'Inicial libre'}</span>` :
+        state.challenge ? '' : `<span>${esc(currentLibrary())}</span>`}
       <h2 class="${state.theme.length > 36 ? 'very-long' : state.theme.length > 20 ? 'long' : ''}">${esc(state.theme)}</h2>
       <div id="clock" role="timer"></div>
     </div>
@@ -427,6 +450,7 @@ function review(host) {
   return `<section class="review-card" aria-live="polite">
     <h2>¿Vale esa palabra?</h2>
     <div class="review-topic">${esc(state.theme)}</div>
+    ${state.challenge ? `<p class="challenge-note">${esc(state.challenge.label)}</p>` : ''}
     <div class="review-player">${identity(player)}<b class="played">${esc(letter)}</b></div>
     ${host ? `<p>${state.mode === 'elimination' ? 'Si la rechazas, el jugador queda fuera de la ronda.' : 'Si la rechazas, pierde ' + points + '.'} ${state.mode === 'chain' ? 'Se recupera la inicial anterior.' : 'La letra vuelve a la ruleta.'}</p>
       <div class="actions">
@@ -438,14 +462,16 @@ function review(host) {
 
 function intro() {
   const first = state.players.find(player => player.id === state.active)
-  const example = state.hints && !state.customTheme && hints[state.theme]
+  const example = state.challenge?.example || (state.hints && !state.customTheme && hints[state.theme])
+  const reserved = state.hints && example === hints[state.theme]
   return `<section class="story" aria-live="polite">
     <div class="storybook">
       <div class="reader" role="img" aria-label="Kiko"></div>
       <div class="pages">
         <span>${esc(currentLibrary())}</span>
         <h2 class="${state.theme.length > 30 ? 'long' : ''}">${esc(state.theme)}</h2>
-        ${example ? `<small class="example">Ejemplo reservado · ${esc(example)}</small>` : ''}
+        ${state.challenge ? `<strong class="challenge-note">${esc(state.challenge.label)}</strong>` : ''}
+        ${example ? `<small class="example">Ejemplo${reserved ? ' reservado' : ''} · ${esc(example)}</small>` : ''}
         <div class="cover-page" aria-hidden="true">${icon('book-open', 48)}</div>
       </div>
     </div>
@@ -462,7 +488,7 @@ function playing(host) {
   const stealing = state.phase === 'steal'
   const canSteal = stealing && me && !mine && (!state.teams || me.team !== active.team)
   const last = state.history.at(-1)
-  const kiko = state.mode === 'duel' && state.players.find(player => player.bot)
+  const kiko = solo(state.mode) && state.players.find(player => player.bot)
   const answer = kiko && last?.id === kiko.id
   const title = stealing ? '¡Robo de turno!' : active.bot ? 'Kiko está pensando…' :
     state.stolenFrom ? (mine ? '¡Ganaste el turno extra!' : 'Turno extra de ' + esc(active.name)) :
@@ -567,7 +593,26 @@ async function exportCard(share) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
+function ladderResults(host) {
+  const won = state.cleared === state.round
+  const complete = won && state.round === state.rounds
+  const tied = state.players[0].score === state.players[1].score
+  const title = complete ? '¡Escalera completa!' : won ? '¡Escalón superado!' : tied ? '¡Empate!' : '¡Ganó Kiko!'
+  const next = state.round + 1
+  return `<div class="results ladder-results">
+    <h2>${title}</h2>
+    ${ladderProgress()}
+    <h3>${esc(state.theme)}${state.challenge ? `<small>${esc(state.challenge.label)}</small>` : ''}</h3>
+    <div class="summary-scores">${standings(state.players)}</div>
+    ${host ? `<button class="primary" data-action="${won && !complete ? 'next' : 'rematch'}">
+      ${complete ? 'Volver a empezar' : won ? 'Subir al escalón ' + next : 'Reintentar escalón ' + state.round}
+      ${icon('arrow-right')}</button>` : '<p>Esperando al jugador…</p>'}
+    ${host && !won ? '<button class="browse" data-action="ladder-lobby">Volver a la sala</button>' : ''}
+  </div>`
+}
+
 function results(host) {
+  if (state.mode === 'ladder') return ladderResults(host)
   const final = state.phase === 'final'
   const sorted = [...state.players].sort((a, b) => b.score - a.score)
   const title = state.teams ? (state.winnerTeam ? '¡Ganó el equipo ' + teamNames[state.winnerTeam] + '!' : '¡Empate!') :
@@ -623,7 +668,7 @@ socket.on('state', next => {
     return
   }
   const last = next.history.at(-1)
-  if (voiceEnabled && next.mode === 'duel' && last?.word && previous?.round === next.round &&
+  if (voiceEnabled && solo(next.mode) && last?.word && previous?.round === next.round &&
       previous.history.length < next.history.length) {
     stopVoice()
     speak(last.word)
@@ -640,7 +685,7 @@ socket.on('state', next => {
   if (details.open && details.querySelector('.rule-list')) {
     details.querySelector('.details-body').innerHTML = ruleOptions()
   }
-  if (details.open && details.querySelector('.sources')) {
+  if (details.open && details.querySelector('.libraries')) {
     details.querySelector('.details-body').innerHTML = libraryOptions()
   }
   if (details.open && details.querySelector('.release-options') &&
@@ -653,7 +698,8 @@ socket.on('state', next => {
     <div class="game-bar">
       ${me ? identity(me) : '<strong>Kiko’s Letras</strong>'}
       ${next.round ? `<button class="library-button" data-action="catalog">${icon('book-open', 17)} Temas</button>` : ''}
-      <b>${next.tieBreak ? 'Desempate ' + (next.round - next.rounds) : next.round ? 'Ronda ' + next.round + ' / ' + next.rounds : next.mode === 'duel' ? 'Duelo' : 'Sala ' + next.code}</b>
+      <b>${next.mode === 'ladder' ? 'Escalón ' + (next.round || next.cleared + 1) + ' / ' + next.rounds :
+        next.tieBreak ? 'Desempate ' + (next.round - next.rounds) : next.round ? 'Ronda ' + next.round + ' / ' + next.rounds : next.mode === 'duel' ? 'Duelo' : 'Sala ' + next.code}</b>
       ${me ? `<span>${icon('trophy')} ${next.teams ? next.teamScores[me.team] : me.score} pts</span>` : ''}
     </div>
     ${views[next.phase](next.host === next.me && Boolean(me))}
@@ -707,6 +753,7 @@ function configure(changes = {}) {
     return
   }
   settingsDraft = {
+    challenges: Boolean(current.challenges),
     steal: Boolean(current.steal),
     difficulty: document.querySelector('#difficulty')?.value || current.difficulty || 'normal',
     hints: Boolean(current.hints),
@@ -714,13 +761,13 @@ function configure(changes = {}) {
     teams: Boolean(current.teams),
     rescue: Boolean(current.rescue),
     bonus: Boolean(current.bonus),
-    book: mode === 'duel' ? 'standard' : current.book || 'standard',
+    book: solo(mode) ? 'standard' : current.book || 'standard',
     review: Boolean(current.review),
     tiebreak: Boolean(current.tiebreak),
-    libraries: mode === 'duel' && !current.libraries.length ? state.options : current.libraries,
+    libraries: solo(mode) && !current.libraries.length ? state.options : current.libraries,
     mode,
-    rounds: Number(document.querySelector('#rounds').value),
-    seconds: Number(document.querySelector('#seconds').value),
+    rounds: Number(document.querySelector('#rounds')?.value || current.rounds),
+    seconds: Number(document.querySelector('#seconds')?.value || 10),
     ...changes
   }
   document.querySelector('[data-action="start"]').disabled = true
@@ -777,6 +824,15 @@ document.addEventListener('click', event => {
   if (action === 'invite') showDetails('Invitar a la sala', `<div class="invite">${invitation()}</div>`)
   if (action === 'people') showDetails('Jugadores', people())
   if (action === 'rules') showDetails('Reglas de la partida', ruleOptions())
+  if (action === 'challenge') {
+    const { label, example } = state.challenge
+    showDetails('Libro de los retos', `<div class="challenge-details">
+      <h3>${esc(state.theme)}</h3>
+      <strong>${esc(label)}</strong>
+      ${example ? `<p>Ejemplo${state.hints && example === hints[state.theme] ? ' reservado' : ''} · ${esc(example)}</p>` : ''}
+      <p>El reloj sigue corriendo.</p>
+    </div>`)
+  }
   if (action === 'book') {
     const dialog = document.querySelector('#topic-dialog')
     dialog.querySelector('input').value = state.topic || ''
@@ -799,7 +855,12 @@ document.addEventListener('click', event => {
     prepareVoice()
     send(action, { round: state.round })
   }
-  if (action === 'rematch') send(action)
+  if (action === 'ladder-lobby') send('rematch')
+  if (action === 'rematch') {
+    const retry = state.mode === 'ladder' && state.cleared < state.round
+    if (retry) prepareVoice()
+    send(action, { retry })
+  }
 })
 
 document.querySelector('#topic-dialog form').onsubmit = event => {

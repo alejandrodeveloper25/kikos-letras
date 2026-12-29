@@ -785,7 +785,7 @@ test('En Netlify, el robo expira sin reclamo y el turno extra no abre otro robo'
   assert.deepEqual(room.history.map(move => move.letter), [null, 'A', null, 'B', null, null])
 })
 
-test('Duelo en Netlify: Kiko responde con una inicial libre y sale de la sala al pedir revancha', async t => {
+async function soloRoom(t, settings) {
   const { processRoom } = require('./room')
   let now = Date.now()
   t.mock.method(Date, 'now', () => now)
@@ -799,18 +799,27 @@ test('Duelo en Netlify: Kiko responde con una inicial libre y sale de la sala al
     return result.state
   }
   const host = await request('create', { name: 'Luz', avatar: 0 })
-  await request('configure', { mode: 'duel', rounds: 1 })
+  await request('configure', settings)
+  return {
+    host, request,
+    async advance() {
+      now = room.deadline
+      return request('sync')
+    }
+  }
+}
+
+test('Duelo en Netlify: Kiko responde con una inicial libre y sale de la sala al pedir revancha', async t => {
+  const { host, request, advance } = await soloRoom(t, { mode: 'duel', rounds: 1 })
   const intro = await request('start')
   const bot = intro.players.find(player => player.bot)
   assert.equal(bot.name, 'Kiko')
   assert.equal(intro.players.length, 2)
-  now = room.deadline
-  const first = await request('sync')
+  const first = await advance()
   assert.equal(first.active, host.me)
   const thinking = await request('play', { round: 1, turn: first.turn, letter: 'A' })
   assert.equal(thinking.active, bot.id)
-  now = room.deadline
-  let state = await request('sync')
+  let state = await advance()
   const move = state.history.at(-1)
   assert.equal(move.id, bot.id)
   assert.equal(move.letter, move.word[0].toUpperCase().normalize('NFD').replace(/\u0301/g, '').normalize())
@@ -821,14 +830,89 @@ test('Duelo en Netlify: Kiko responde con una inicial libre y sale de la sala al
   assert.deepEqual(state.players.map(player => player.score), [1, 1])
   for (let i = 0; state.phase === 'playing' && i <= first.alphabet.length; i++) {
     state = await request('play', { round: 1, turn: state.turn, letter: null })
-    if (state.phase === 'playing') {
-      now = room.deadline
-      state = await request('sync')
-    }
+    if (state.phase === 'playing') state = await advance()
   }
   assert.equal(state.phase, 'final')
   const lobby = await request('rematch')
   assert.equal(lobby.phase, 'lobby')
   assert.equal(lobby.players.length, 1)
   assert.equal(lobby.players[0].id, host.me)
+})
+
+test('El libro de los retos se activa desde la sala y todos ven la misma condición', async t => {
+  const { matchesChallenge } = require('./challenges')
+  const connect = await setup(t)
+  const host = await connect()
+  const guest = await connect()
+  const screen = await connect()
+  const { code } = await send(host, 'create', { name: 'Luz', avatar: 0 })
+  await send(guest, 'join', { code, name: 'Mara', avatar: 1 })
+  await send(screen, 'watch', { code })
+  await send(guest, 'configure', { challenges: true }, false)
+  await send(host, 'configure', { challenges: true, rounds: 2 })
+  const lobby = await until(guest, state => state.challenges)
+  assert.ok(!lobby.challenge)
+  await send(host, 'start')
+  const first = await until(host, state => state.phase === 'intro')
+  assert.ok(first.challenge.label)
+  assert.ok(matchesChallenge(first.challenge, first.challenge.example))
+  for (const client of [guest, screen]) {
+    const intro = await until(client, state => state.phase === 'intro')
+    assert.deepEqual(intro.challenge, first.challenge)
+  }
+  await passAround(host, guest)
+  await send(host, 'next', { round: 1 })
+  const second = await until(screen, state => state.round === 2 && state.phase === 'intro')
+  assert.notEqual(second.challenge.id, first.challenge.id)
+})
+
+test('En el duelo Kiko respeta la condición y reserva el ejemplo del libro', async t => {
+  const { matchesChallenge } = require('./challenges')
+  const { request, advance } = await soloRoom(t, { mode: 'duel', challenges: true, rounds: 1 })
+  const intro = await request('start')
+  const first = await advance()
+  await request('play', { round: 1, turn: first.turn, letter: 'A' })
+  const reply = await advance()
+  const answer = reply.history.at(-1)
+  assert.deepEqual(reply.challenge, intro.challenge)
+  assert.ok(matchesChallenge(reply.challenge, answer.word))
+  assert.notEqual(answer.word, reply.challenge.example)
+  assert.notEqual(answer.letter, 'A')
+})
+
+test('La escalera conserva el último escalón superado y reinicia tras ganar los cinco', async t => {
+  const words = require('./kiko-words')
+  const { request, advance } = await soloRoom(t, { mode: 'ladder' })
+  async function duel(round, win, event = 'next') {
+    const intro = await request(event, { round: round - 1 })
+    assert.equal(intro.round, round)
+    assert.equal(intro.rounds, 5)
+    assert.equal(intro.seconds, [20, 15, 12, 10, 8][round - 1])
+    assert.equal(intro.difficulty, ['easy', 'easy', 'normal', 'hard', 'hard'][round - 1])
+    assert.deepEqual(intro.players.map(player => player.score), [0, 0])
+    let state = await advance()
+    // Reservar las iniciales que conoce Kiko permite ganar sin fijar el sorteo.
+    const letters = words[intro.theme].map(word => word[0]).join('') + intro.alphabet
+    for (let turn = 0; state.phase === 'playing' && turn < 60; turn++) {
+      if (state.active !== state.me) {
+        state = await advance()
+        continue
+      }
+      assert.equal(state.deadline - state.now, intro.seconds * 1000)
+      const letter = win ? [...letters].find(key => !state.usedLetters.includes(key)) : null
+      state = await request('play', { round, turn: state.turn, letter })
+    }
+    assert.equal(state.phase, win && round < 5 ? 'results' : 'final')
+    assert.equal(state.cleared, win ? round : round - 1)
+  }
+  await duel(1, true, 'start')
+  await duel(2, true)
+  await duel(3, false)
+  const lobby = await request('rematch')
+  assert.equal(lobby.cleared, 2)
+  await duel(3, true, 'start')
+  await duel(4, true)
+  await duel(5, true)
+  await request('rematch')
+  assert.equal((await request('start')).round, 1)
 })

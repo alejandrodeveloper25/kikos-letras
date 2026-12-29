@@ -95,7 +95,7 @@ const gameSound = (() => {
     if (next.phase === 'review') play('join')
     if (previous.phase === 'review' && next.phase === 'playing') play(move?.letter ? 'bonus' : 'miss')
     if (next.phase === 'results') play('round')
-    if (next.phase === 'final') play('win')
+    if (next.phase === 'final') play(next.mode === 'ladder' && next.cleared < next.round ? 'miss' : 'win')
   }
 
   function countdown(seconds) {

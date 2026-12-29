@@ -1124,3 +1124,90 @@ dialog form { flex-shrink: 0 }
   .home .avatar-preview .face { width: 28px }
   .home .browse { margin-top: 3px }
 }
+
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px auto 10px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.ladder li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 2px;
+  background: #fffbef;
+  color: #734e33;
+  border: 2px solid var(--line);
+  border-radius: 13px;
+}
+.ladder b {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 600 17px var(--heading);
+  background: #f2ddbb;
+}
+.ladder span { font-weight: 800 }
+.ladder small { font-size: 12px; font-weight: 700; color: inherit }
+.ladder [aria-current] { border-color: #d18a13; background: #ffedb5; color: #703b06 }
+.ladder [aria-current] b { background: #ffce4f }
+.ladder .cleared { color: var(--purple); background: #daf6df; border-color: #65b096 }
+.ladder .cleared b { background: var(--purple); color: #fff }
+.ladder-results .browse { margin-top: 6px }
+.challenge-note, .challenge-details strong { color: var(--purple); font-weight: 800 }
+.pages .challenge-note { font-size: 4.8cqw; margin-top: 1cqw }
+.challenge-details { text-align: center; overflow-wrap: anywhere }
+.challenge-details h3 { margin-top: 0 }
+.challenge-details strong { font-size: 20px }
+.challenge-details p { margin-top: 10px }
+.hub .challenge-label {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+  color: #176061;
+  font-size: 3.8cqw;
+  line-height: 1.12;
+  text-decoration: underline;
+  text-underline-offset: .45cqw;
+  text-wrap: balance;
+}
+.hub:has(.challenge-label) h2 { font-size: 5cqw }
+.hub:has(.challenge-label) h2.long { font-size: 4.3cqw }
+.hub:has(.challenge-label) h2.very-long { font-size: 3.7cqw }
+.hub:has(.challenge-label) #clock { font-size: 6.5cqw }
+@media (max-width: 680px) {
+  .ladder { gap: 4px; margin: 9px auto 6px }
+  .ladder li { padding: 5px 1px; font-size: 14px }
+  .ladder small { font-size: 11px }
+  .ladder b { width: 23px; height: 23px }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .ladder { margin-block: 6px }
+  .ladder li { padding: 4px 2px; gap: 0 }
+  .ladder b { width: 20px; height: 20px; font-size: 15px }
+  .game .ladder-results { grid-template-columns: 1fr 1fr }
+  .ladder-results .ladder { grid-column: 1; width: 100%; margin: 0; gap: 3px }
+  .ladder-results .ladder li { font-size: 13px }
+  .ladder-results .ladder small { font-size: 10px }
+  .ladder-results .summary-scores { grid-area: 1 / 2 / 4 / 3 }
+  .ladder-results h3 { grid-column: 1 }
+  .ladder-results .browse { margin: 0; padding: 4px }
+  .ladder-results:has(.browse) .primary { grid-column: 1 }
+  .ladder-results .primary { margin-top: 2px }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .duel-lobby .round-options #mode { max-width: 210px }
+  .duel-lobby .ladder { margin-block: 4px }
+  .duel-lobby .ladder li { padding-block: 2px }
+  .duel-lobby .settings .ladder + .classic-note { margin-block: 2px; line-height: 1.2 }
+  .duel-lobby .settings:has(.ladder) .extra-rules { margin-top: 4px }
+  .duel-lobby .settings:has(.ladder) .primary { margin-top: 6px }
+  .duel-lobby .settings:has(.ladder) .screen-link { display: none }
+}

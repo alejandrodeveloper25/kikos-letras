@@ -5,6 +5,7 @@ const QRCode = require('qrcode')
 
 const libraries = require('./public/libraries')
 const words = require('./kiko-words')
+const { chooseChallenge, matchesChallenge } = require('./challenges')
 const options = Object.keys(libraries)
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'
 const introMs = 5000
@@ -13,10 +14,18 @@ const kikoMs = 2500
 const commonLetters = 'MPCASRTDBL'
 const difficult = [...'JKÑQWXYZ']
 const teams = ['red', 'blue']
+const ladder = [
+  { seconds: 20, difficulty: 'easy' },
+  { seconds: 15, difficulty: 'easy' },
+  { seconds: 12, difficulty: 'normal' },
+  { seconds: 10, difficulty: 'hard' },
+  { seconds: 8, difficulty: 'hard' }
+]
+const solo = mode => mode === 'duel' || mode === 'ladder'
 const weeklySettings = {
   rounds: 5, seconds: 10, libraries: options, mode: 'classic', book: 'standard',
   review: false, tiebreak: false, teams: false, rescue: false, bonus: false,
-  freeLetter: false, hints: false, steal: false
+  freeLetter: false, hints: false, steal: false, challenges: false
 }
 
 function weeklyChallenge() {
@@ -45,10 +54,14 @@ function activateWeekly(room) {
 function applyMode(room, mode) {
   room.mode = mode
   room.steal = mode === 'classic' && Boolean(room.steal)
-  if (mode !== 'duel') return
+  if (!solo(mode)) return
   room.book = 'standard'
   if (!room.libraries.length) room.libraries = options
   room.teams = room.review = room.tiebreak = room.rescue = room.bonus = room.freeLetter = false
+  if (mode === 'ladder') {
+    room.rounds = ladder.length
+    room.cleared ??= 0
+  }
 }
 
 function configure(room, {
@@ -57,15 +70,16 @@ function configure(room, {
   teams = room.teams ?? false, rescue = room.rescue ?? false, bonus = room.bonus ?? false,
   book = room.book || 'standard', freeLetter = room.freeLetter ?? false,
   hints = room.hints ?? false, weekly = room.weekly ?? false,
-  steal = room.steal ?? false, difficulty = room.difficulty || 'normal'
+  steal = room.steal ?? false, difficulty = room.difficulty || 'normal',
+  challenges = room.challenges ?? false
 }) {
-  requireAction([review, tiebreak, teams, rescue, bonus, freeLetter, hints, weekly, steal]
+  requireAction([review, tiebreak, teams, rescue, bonus, freeLetter, hints, weekly, steal, challenges]
     .every(value => typeof value === 'boolean'), 'Revisa las reglas de la sala.')
   if (mode === undefined) mode = room.regularSettings?.mode || room.mode || 'classic'
-  requireAction(['classic', 'elimination', 'chain', 'duel'].includes(mode), 'Elige un modo de juego.')
+  requireAction(['classic', 'elimination', 'chain', 'duel', 'ladder'].includes(mode), 'Elige un modo de juego.')
   requireAction(['easy', 'normal', 'hard'].includes(difficulty), 'Elige la dificultad de Kiko.')
-  requireAction(mode !== 'duel' || room.players.filter(player => player.socket || player.grace).length <= 1,
-    'El duelo es para una persona. Elige otro modo para jugar en grupo.')
+  requireAction(!solo(mode) || room.players.filter(player => player.socket || player.grace).length <= 1,
+    'Este modo es para una persona. Elige otro modo para jugar en grupo.')
   if (room.weekly) {
     requireAction(!weekly, 'Desactiva el reto semanal para cambiar los ajustes.')
     Object.assign(room, room.regularSettings)
@@ -94,6 +108,7 @@ function configure(room, {
   room.hints = hints
   room.difficulty = difficulty
   room.steal = steal
+  room.challenges = challenges
   applyMode(room, mode)
   if (weekly) activateWeekly(room)
 }
@@ -104,7 +119,7 @@ function balanceTeams(room) {
 
 function addPlayer(room, { name, avatar }) {
   requireAction(room.phase === 'lobby', 'La partida ya comenzó.')
-  requireAction(room.mode !== 'duel' || !room.players.length, 'Esta sala está en duelo contra Kiko.')
+  requireAction(!solo(room.mode) || !room.players.length, 'Esta sala está en modo individual.')
   requireAction(room.players.length < 16, 'La sala está llena.')
   requireAction(typeof name === 'string' && name.trim() && name.trim().length <= 20, 'Escribe un nombre de hasta 20 caracteres.')
   requireAction(Number.isInteger(avatar) && avatar >= 0 && avatar < 36, 'Elige un avatar.')
@@ -182,7 +197,7 @@ function isChain(room) {
 }
 
 function continuousClassic(room) {
-  return (room.mode === 'classic' || room.mode === 'duel') && !room.weekly && !room.tieBreak
+  return (room.mode === 'classic' || solo(room.mode)) && !room.weekly && !room.tieBreak
 }
 
 function availablePlayers(room) {
@@ -195,9 +210,10 @@ function usedLetters(room) {
 }
 
 function snapshot(room) {
+  const step = room.mode === 'ladder' ? ladder[room.round ? room.round - 1 : room.cleared] : null
   return {
     code: room.code, url: room.url, qr: room.qr, host: room.host,
-    phase: room.phase, round: room.round, rounds: room.rounds, seconds: room.tieBreak ? 5 : room.seconds,
+    phase: room.phase, round: room.round, rounds: room.rounds, seconds: room.tieBreak ? 5 : step?.seconds ?? room.seconds,
     theme: room.theme, alphabet, options, libraries: room.libraries, mode: room.tieBreak ? 'elimination' : room.mode || 'classic', introMs,
     review: Boolean(room.review), reviewMove: reviewMove(room), tiebreak: Boolean(room.tiebreak),
     teams: Boolean(room.teams), teamScores: room.teamScores || teamTotals(), teamPoints: room.teamPoints || teamTotals(),
@@ -205,7 +221,10 @@ function snapshot(room) {
     bonusLetters: room.bonusLetters || [], book: room.book || 'standard',
     topicCount: groupTopics(room).length, customTheme: Boolean(room.customTheme),
     hints: Boolean(room.hints), freeLetter: Boolean(room.freeLetter) && !isChain(room),
-    difficulty: room.difficulty || 'normal', steal: Boolean(room.steal),
+    difficulty: step?.difficulty || room.difficulty || 'normal', steal: Boolean(room.steal),
+    challenges: Boolean(room.challenges), challenge: room.roundChallenge ?? null,
+    cleared: room.mode === 'ladder' ? room.cleared : 0,
+    ...(step ? { steps: ladder } : {}),
     stolenFrom: room.stolenFrom ?? null,
     freedLetter: room.freedLetter ?? null,
     usedLetters: usedLetters(room),
@@ -231,6 +250,7 @@ function broadcast(room) {
 }
 
 function reset(room) {
+  if (room.mode === 'ladder' && room.cleared === ladder.length) room.cleared = 0
   if (room.weekly) {
     room.weeklyId = weeklyChallenge().id
     room.weeklyThemes = null
@@ -238,6 +258,7 @@ function reset(room) {
   room.tiePending = room.tieBreak = room.reviewed = false
   room.tiePlayers = []
   room.challenge = null
+  room.roundChallenge = null
   room.phase = 'lobby'
   room.teamScores = teamTotals()
   room.teamPoints = teamTotals()
@@ -284,6 +305,7 @@ function startRound(room) {
   }
   room.theme = room.weekly ? room.themes.shift() : room.themes.splice(randomInt(room.themes.length), 1)[0]
   room.customTheme = room.customTopics?.includes(room.theme) || false
+  room.roundChallenge = room.challenges ? chooseChallenge(room.customTheme ? null : room.theme, room.roundChallenge) : null
   room.bonusLetters = []
   if (room.bonus && room.mode === 'classic' && !room.tieBreak) {
     const choices = [...difficult]
@@ -296,6 +318,7 @@ function startRound(room) {
   room.reviewed = false
   for (const player of room.players) {
     player.points = 0
+    if (room.mode === 'ladder') player.score = 0
     player.eliminated = (room.tieBreak || room.mode === 'elimination') && !player.socket
   }
   const ids = room.tieBreak ? room.tiePlayers : room.players.map(player => player.id)
@@ -332,11 +355,17 @@ function schedule(room, duration) {
 
 function kikoAnswer(room) {
   const used = usedLetters(room)
-  const choices = words[room.theme].filter(word => !used.includes(word[0]))
+  const challenge = room.roundChallenge
+  const choices = words[room.theme].filter(word => !used.includes(word[0]) &&
+    (!challenge || (word !== challenge.example && matchesChallenge(challenge, word))))
   if (!choices.length) return null
+  const difficulty = room.mode === 'ladder' ? ladder[room.round - 1].difficulty : room.difficulty
   const common = choices.filter(word => commonLetters.includes(word[0]))
-  const pool = room.difficulty === 'hard' && common.length ? common : choices
-  if (room.difficulty === 'easy' && randomInt(3) === 0) return null
+  const pool = difficulty === 'hard' && common.length ? common : choices
+  if (difficulty === 'easy' && randomInt(room.mode === 'ladder' && room.round === 1 ? 2 : 3) === 0) return null
+  if (room.mode === 'ladder' && room.round === ladder.length && common.length) {
+    return common.reduce((best, word) => commonLetters.indexOf(word[0]) < commonLetters.indexOf(best[0]) ? word : best)
+  }
   return pool[randomInt(pool.length)]
 }
 
@@ -390,13 +419,19 @@ function finishRound(room) {
   clearTimeout(room.timer)
   room.active = null
   room.stolenFrom = null
+  room.deadline = 0
+  if (room.mode === 'ladder') {
+    const [human, kiko] = room.players
+    if (human.socket && human.score > kiko.score) room.cleared = room.round
+    room.phase = room.cleared === room.round && room.round < ladder.length ? 'results' : 'final'
+    return
+  }
   const last = room.round >= room.rounds
   const tied = room.teams ? !winnerTeam(room) &&
     new Set(room.players.filter(member => member.socket || member.grace).map(member => member.team)).size === 2
     : leaders(room).length > 1
   room.tiePending = Boolean(last && room.tiebreak && tied)
   room.phase = last && !room.tiePending ? 'final' : 'results'
-  room.deadline = 0
 }
 
 function survivors(room) {
@@ -441,7 +476,8 @@ function nextTurn(room) {
     if (player.eliminated || (!player.socket && !player.grace && !player.bot)) continue
     room.active = id
     room.turn++
-    schedule(room, player.bot ? kikoMs : room.tieBreak ? 5000 : room.seconds * 1000)
+    const seconds = room.mode === 'ladder' ? ladder[room.round - 1].seconds : room.seconds
+    schedule(room, player.bot ? kikoMs : room.tieBreak ? 5000 : seconds * 1000)
     return
   }
   finishRound(room)
@@ -503,7 +539,7 @@ function playerLeft(room, player) {
   if (room.tieBreak && !room.tiePlayers.includes(player.id)) return
   if (room.tieBreak || room.mode === 'elimination') player.eliminated = true
   if (room.phase === 'intro') {
-    if (room.mode === 'duel' && availablePlayers(room).length < 2) return finishRound(room)
+    if (solo(room.mode) && availablePlayers(room).length < 2) return finishRound(room)
     if (room.active === player.id) {
       room.active = room.order.find(id => room.players.some(member => member.id === id && member.socket)) || null
     }
@@ -585,6 +621,19 @@ async function newRoom(code, url, data, local) {
   return room
 }
 
+function startGame(room) {
+  requireAction(room.phase === 'lobby')
+  requireAction(solo(room.mode) || room.players.filter(other => other.socket).length >= 2, 'Se necesitan al menos dos jugadores.')
+  prepareThemes(room)
+  room.players = room.players.filter(other => other.socket)
+  if (solo(room.mode)) {
+    if (room.mode === 'ladder') room.round = room.cleared
+    room.players.push({ id: randomUUID(), name: 'Kiko', avatar: 0, bot: true, score: 0, points: 0 })
+  }
+  balanceTeams(room)
+  startRound(room)
+}
+
 function act(room, player, event, data) {
   requireAction(player && (['play', 'topic', 'steal'].includes(event) || room.host === player.id))
   switch (event) {
@@ -596,15 +645,7 @@ function act(room, player, event, data) {
       configure(room, data)
       break
     case 'start':
-      requireAction(room.phase === 'lobby')
-      requireAction(room.mode === 'duel' || room.players.filter(other => other.socket).length >= 2, 'Se necesitan al menos dos jugadores.')
-      prepareThemes(room)
-      room.players = room.players.filter(other => other.socket)
-      if (room.mode === 'duel') {
-        room.players.push({ id: randomUUID(), name: 'Kiko', avatar: 0, bot: true, score: 0, points: 0 })
-      }
-      balanceTeams(room)
-      startRound(room)
+      startGame(room)
       break
     case 'play': {
       const { round, turn, letter } = data
@@ -635,7 +676,9 @@ function act(room, player, event, data) {
       break
     case 'rematch':
       requireAction(room.phase === 'final')
+      const retry = data?.retry === true && room.mode === 'ladder' && room.cleared < room.round
       reset(room)
+      if (retry) startGame(room)
       break
     default:
       throw new Error('Acción desconocida.')
