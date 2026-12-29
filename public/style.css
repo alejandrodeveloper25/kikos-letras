@@ -66,10 +66,13 @@ button {
   padding: 10px 16px;
   background: #fff;
   font-weight: 800;
-  transition: transform .15s, filter .15s;
+  touch-action: manipulation;
+  transition: filter .15s;
 }
-button:enabled:hover { transform: translateY(-2px); filter: brightness(1.04) }
-button:enabled:active { transform: translateY(2px) }
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover { filter: brightness(1.04) }
+}
+button:enabled:active { filter: brightness(.96) }
 button:disabled { cursor: default }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
   outline: 3px solid #a244fb;
@@ -107,6 +110,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); place-item
 .signup::before {
   content: '';
   position: absolute;
+  pointer-events: none;
   top: -3px;
   left: 11%;
   width: 26px;
@@ -171,6 +175,7 @@ input::placeholder { color: #91869e; font-weight: 500 }
 .avatar[aria-pressed=true] { background: #fff0a1; border-color: #f6ae00; box-shadow: 0 2px #e49800 }
 .avatar svg {
   position: absolute;
+  pointer-events: none;
   right: -5px;
   bottom: -5px;
   border-radius: 50%;
@@ -225,6 +230,7 @@ li { margin-bottom: 10px }
 .actions .primary { margin: 0 }
 #notice {
   position: fixed;
+  pointer-events: none;
   left: 50%;
   bottom: 26px;
   transform: translateX(-50%);
@@ -330,11 +336,11 @@ li { margin-bottom: 10px }
   box-shadow: 0 .7cqw #dbb8ee, 0 1.1cqw #4b148d;
   font: 600 7.6cqw/1 var(--heading);
   color: #3a145f;
-  touch-action: manipulation;
 }
 .key.inner { --radius: -27.6cqw; background: linear-gradient(#e4ffff, #a2f3fa); box-shadow: 0 .7cqw #76c7de, 0 1.1cqw #4b148d }
-.key:enabled:hover { transform: var(--position); background: #ffdf5e }
-.key:enabled:active, .key.taken {
+.key:enabled:hover { background: #ffdf5e }
+.key:enabled:active { background: #ffce4f }
+.key.taken {
   transform: var(--position) translateY(.7cqw);
   background: #4b2083;
   color: #d2b5ee;
@@ -484,6 +490,12 @@ dialog[open] { display: flex; flex-direction: column }
 dialog h2 { font-size: clamp(24px, 4vw, 32px); margin-bottom: 14px }
 dialog .primary { flex-shrink: 0; min-height: 42px; margin-top: 12px }
 dialog form { flex-shrink: 0 }
+#topic-dialog form, #avatars-dialog .picker {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .details-body, .topics { min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain }
 .details-body .invite .qr { width: min(240px, 65vw, 38svh) }
 .details-body .browse { margin-top: 6px }
@@ -728,6 +740,7 @@ dialog form { flex-shrink: 0 }
 .pages h2 { font-size: 8cqw; text-wrap: balance; margin: 2cqw 0 0; color: #70234b }
 .cover-page {
   position: absolute;
+  pointer-events: none;
   inset: -1.5cqw -1.5cqw -1.5cqw 50%;
   display: grid;
   place-items: center;
@@ -1210,4 +1223,13 @@ dialog form { flex-shrink: 0 }
   .duel-lobby .settings:has(.ladder) .extra-rules { margin-top: 4px }
   .duel-lobby .settings:has(.ladder) .primary { margin-top: 6px }
   .duel-lobby .settings:has(.ladder) .screen-link { display: none }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  dialog { padding: 12px 16px }
+  dialog h2 { margin-bottom: 6px; font-size: 22px }
+  #avatars-dialog .picker { margin: 0; padding: 4px 6px }
+  #avatars-dialog #avatars { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  #topic-dialog p { margin-top: 6px }
+  #topic-dialog input { padding-block: 7px; margin-top: 4px }
+  #topic-dialog .actions, #topic-dialog .primary { margin-top: 8px }
 }

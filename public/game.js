@@ -26,11 +26,19 @@ let audio
 let recording
 let announcement
 
+// Keep the actual control under a finger until its content changes.
+const rendered = new WeakMap()
+function renderContent(container, markup) {
+  if (rendered.get(container) === markup) return
+  container.innerHTML = markup
+  rendered.set(container, markup)
+}
+
 function updateVoice() {
   voice.hidden = !state
   voice.setAttribute('aria-pressed', Boolean(voiceEnabled))
-  voice.innerHTML = icon(voiceEnabled ? 'volume-2' : 'volume-x', 18) +
-    (voiceEnabled ? 'Voz activa' : 'Activar voz')
+  renderContent(voice, icon(voiceEnabled ? 'volume-2' : 'volume-x', 18) +
+    (voiceEnabled ? 'Voz activa' : 'Activar voz'))
 }
 
 function prepareVoice() {
@@ -144,6 +152,7 @@ function send(action, payload = {}) {
       queuedSettings = undefined
       if (queued && !error && reply.ok) return send('configure', queued)
       settingsDraft = undefined
+      if (error || !reply.ok) restoreSettings()
     }
     if (error) return notify('Se perdió la conexión. Intenta de nuevo.')
     if (!reply.ok) {
@@ -167,6 +176,7 @@ function send(action, payload = {}) {
 
 function reset() {
   stopVoice()
+  closeDialogs()
   voiceEnabled = undefined
   state = session = screen = null
   updateVoice()
@@ -190,6 +200,7 @@ function picker() {
 function landing(code = '') {
   document.body.className = 'home'
   document.querySelector('#leave').hidden = true
+  rendered.delete(app)
   app.innerHTML = `<div class="cover">
       <h1 class="logo"><img src="/assets/kiko-libro.webp" alt="Kiko’s Letras"></h1>
     </div>
@@ -362,7 +373,9 @@ function lobby(host) {
 const details = document.querySelector('#details')
 function showDetails(title, content) {
   details.querySelector('h2').textContent = title
-  details.querySelector('.details-body').innerHTML = content
+  const body = details.querySelector('.details-body')
+  renderContent(body, content)
+  body.scrollTop = 0
   details.showModal()
 }
 
@@ -652,6 +665,16 @@ function tick() {
   gameSound.countdown(remaining)
 }
 
+function closeDialogs() {
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+}
+
+function restoreSettings() {
+  if (state?.phase !== 'lobby') return
+  rendered.delete(app)
+  renderRoom()
+}
+
 socket.on('state', next => {
   const changed = state?.phase !== next.phase || state?.round !== next.round
   offset = next.now - Date.now()
@@ -673,20 +696,20 @@ socket.on('state', next => {
     stopVoice()
     speak(last.word)
   }
-  if (changed) {
-    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
-  }
-  if (details.open && details.querySelector('.standings')) {
-    details.querySelector('.details-body').innerHTML = teamScores() + standings(next.players)
-  }
-  if (details.open && details.querySelector('.people')) {
-    details.querySelector('.details-body').innerHTML = people()
-  }
-  if (details.open && details.querySelector('.rule-list')) {
-    details.querySelector('.details-body').innerHTML = ruleOptions()
-  }
-  if (details.open && details.querySelector('.libraries')) {
-    details.querySelector('.details-body').innerHTML = libraryOptions()
+  const myTurn = next.phase === 'playing' && next.me && next.me === next.active && !sameReader
+  if (changed || myTurn) closeDialogs()
+  renderRoom()
+  if (changed) window.scrollTo(0, 0)
+})
+
+function renderRoom() {
+  const next = state
+  if (details.open) {
+    const body = details.querySelector('.details-body')
+    if (body.querySelector('.standings')) renderContent(body, teamScores() + standings(next.players))
+    if (body.querySelector('.people')) renderContent(body, people())
+    if (body.querySelector('.rule-list')) renderContent(body, ruleOptions())
+    if (body.querySelector('.libraries, .sources')) renderContent(body, libraryOptions())
   }
   if (details.open && details.querySelector('.release-options') &&
       (next.freedLetter || Number(details.dataset.turn) !== next.turn)) details.close()
@@ -694,7 +717,7 @@ socket.on('state', next => {
   document.querySelector('#leave').hidden = Boolean(screen)
   const me = next.players.find(player => player.id === next.me)
   const views = { lobby, intro, playing, steal: playing, review, results, final: results }
-  app.innerHTML = `<article class="paper game">
+  renderContent(app, `<article class="paper game">
     <div class="game-bar">
       ${me ? identity(me) : '<strong>Kiko’s Letras</strong>'}
       ${next.round ? `<button class="library-button" data-action="catalog">${icon('book-open', 17)} Temas</button>` : ''}
@@ -703,10 +726,9 @@ socket.on('state', next => {
       ${me ? `<span>${icon('trophy')} ${next.teams ? next.teamScores[me.team] : me.score} pts</span>` : ''}
     </div>
     ${views[next.phase](next.host === next.me && Boolean(me))}
-  </article>`
+  </article>`)
   tick()
-  if (changed) window.scrollTo(0, 0)
-})
+}
 
 socket.on('connect', () => {
   notify('')
@@ -715,6 +737,7 @@ socket.on('connect', () => {
 })
 socket.on('disconnect', reason => {
   pending = false
+  const configuring = Boolean(settingsDraft)
   settingsDraft = queuedSettings = undefined
   if (reason === 'io server disconnect') {
     reset()
@@ -722,6 +745,7 @@ socket.on('disconnect', reason => {
     socket.connect()
     return
   }
+  if (configuring) restoreSettings()
   notify('Reconectando con la sala…')
 })
 
@@ -745,10 +769,11 @@ function configure(changes = {}) {
   if (!socket.connected) return notify('Reconectando con la sala…')
   const current = settingsDraft || state
   const mode = document.querySelector('#mode').value
+  rendered.delete(app)
+  document.querySelector('[data-action="start"]').disabled = true
   if (mode === 'weekly' || current.weekly) {
     const weekly = mode === 'weekly'
     settingsDraft = { ...current, weekly }
-    document.querySelector('[data-action="start"]').disabled = true
     send('configure', weekly ? { weekly } : { weekly, mode })
     return
   }
@@ -770,7 +795,6 @@ function configure(changes = {}) {
     seconds: Number(document.querySelector('#seconds')?.value || 10),
     ...changes
   }
-  document.querySelector('[data-action="start"]').disabled = true
   send('configure', settingsDraft)
 }
 
