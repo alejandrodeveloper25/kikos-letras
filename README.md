@@ -39,10 +39,10 @@ Kiko abre el libro y anuncia el tema sorteado al iniciar cada ronda. Los temas n
 
 Di una palabra en voz alta y toca su inicial. Por ejemplo, si el tema es «Animales» y dices «gato», toca la G. El grupo comprueba las respuestas de viva voz. Cada letra queda bloqueada hasta la siguiente ronda. La ruleta tiene las 27 letras del español, incluida la Ñ.
 
-- **Clásico**. Cada persona tiene un turno por ronda. Cada letra tocada suma un punto. Si pasas o se acaba el tiempo, sigue otra persona.
+- **Clásico**. Los turnos se repiten con el mismo tema. Cada letra tocada suma un punto. Si pasas o se acaba el tiempo, sigue otra persona. La ronda termina cuando se agotan las letras, cuando todos pasan o se quedan sin tiempo en turnos consecutivos o cuando queda una sola persona conectada.
 - **Eliminación**. Los turnos se repiten con el mismo tema. Si pasas o se acaba el tiempo, quedas fuera de esa ronda. La última persona en juego suma un punto. Si se usan las 27 letras, cada participante que siga en juego suma un punto.
 - **Cadena de palabras**. La primera palabra empieza con cualquier letra. Di tu palabra y toca su última letra. Esa letra se destaca como inicial obligatoria para la siguiente persona. Por ejemplo, «gato» → O, «oso» → O, «oveja» → A. Puedes repetir letras. Cada respuesta suma un punto. Pasar conserva la inicial y una revisión que rechaza la jugada restaura la anterior.
-- **Reto semanal**. Cada lunes a las 00:00 UTC cambian los cinco temas. Todos los grupos juegan en Clásico individual, con diez segundos por turno y sin reglas opcionales. Al terminar, pulsa **Compartir tarjeta** para ver los temas y los puntos acumulados por el grupo. Puedes guardar la imagen PNG o usar la función de compartir del dispositivo.
+- **Reto semanal**. Cada lunes a las 00:00 UTC cambian los cinco temas. Cada participante tiene un turno de diez segundos por tema, sin reglas opcionales. Al terminar, pulsa **Compartir tarjeta** para ver los temas y los puntos acumulados por el grupo. Puedes guardar la imagen PNG o usar la función de compartir del dispositivo.
 
 El anfitrión inicia la siguiente ronda y todos vuelven a jugar. El primer turno rota entre los participantes. Gana quien tenga más puntos al terminar. **Revancha** vuelve a la sala con los mismos ajustes y los puntajes a cero.
 

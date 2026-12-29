@@ -161,6 +161,14 @@ function isChain(room) {
   return room.mode === 'chain' && !room.tieBreak
 }
 
+function continuousClassic(room) {
+  return room.mode === 'classic' && !room.weekly && !room.tieBreak
+}
+
+function availablePlayers(room) {
+  return room.players.filter(player => player.socket || player.grace)
+}
+
 function usedLetters(room) {
   if (isChain(room)) return []
   return room.history.filter(entry => entry.letter && !entry.released).map(entry => entry.letter)
@@ -344,6 +352,12 @@ function finishElimination(room) {
 
 function nextTurn(room) {
   if ((room.tieBreak || room.mode === 'elimination') && finishElimination(room)) return
+  if (continuousClassic(room)) {
+    const players = availablePlayers(room)
+    const lastTurns = room.history.slice(-players.length)
+    const everyonePassed = players.every(player => lastTurns.some(move => move.id === player.id && !move.letter))
+    if (players.length < 2 || everyonePassed || usedLetters(room).length === alphabet.length) return finishRound(room)
+  }
   if (room.teams && room.history.length && room.active) {
     const current = room.players.find(member => member.id === room.active)
     const opponent = room.order.findIndex(id => room.players.some(player =>
@@ -391,8 +405,9 @@ function finishTurn(room, letter, rescued = false) {
     if (rescued) player.rescueUsed = true
     player.eliminated = letter === null && !rescued
     if (!player.eliminated) room.order.push(player.id)
-  } else if (letter !== null) {
-    scoreLetter(room, player, letter, 1)
+  } else {
+    if (letter !== null) scoreLetter(room, player, letter, 1)
+    if (continuousClassic(room) && (player.socket || player.grace)) room.order.push(player.id)
   }
   nextTurn(room)
 }
@@ -410,6 +425,7 @@ function playerLeft(room, player) {
   }
   if (room.active === player.id) finishTurn(room, null)
   else if (room.tieBreak || room.mode === 'elimination') finishElimination(room)
+  else if (continuousClassic(room) && availablePlayers(room).length < 2) finishRound(room)
 }
 
 function pauseForReview(room, { round, turn }) {
@@ -447,7 +463,11 @@ function rejectMove(room) {
     }
   } else {
     scoreLetter(room, player, letter, -1)
-    if (room.phase !== 'playing') finishRound(room)
+    if (continuousClassic(room) && room.phase !== 'playing' && availablePlayers(room).length > 1) {
+      room.phase = 'playing'
+      room.tiePending = false
+      nextTurn(room)
+    } else if (room.phase !== 'playing') finishRound(room)
   }
 }
 

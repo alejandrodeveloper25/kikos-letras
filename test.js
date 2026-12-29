@@ -51,6 +51,13 @@ async function play(client, letter, expected = true) {
   return send(client, 'play', { round, turn, letter }, expected)
 }
 
+async function passAround(...players) {
+  for (const player of players) {
+    await until(player, state => state.phase === 'playing' && state.active === state.me)
+    await play(player, null)
+  }
+}
+
 test('Sala, pantalla de grupo, turnos, letras únicas y revancha', async t => {
   const connect = await setup(t)
   const host = await connect()
@@ -94,8 +101,9 @@ test('Sala, pantalla de grupo, turnos, letras únicas y revancha', async t => {
   const second = await until(guest, state => state.active === state.me)
   await play(guest, 'Ñ', false)
   await play(guest, null)
+  await passAround(host)
   const result = await until(screen, state => state.phase === 'results')
-  assert.deepEqual(result.history, [{ id: first.me, letter: 'Ñ' }, { id: second.me, letter: null }])
+  assert.deepEqual(result.history.map(move => move.letter), ['Ñ', null, null])
   assert.deepEqual(result.players.map(player => player.score), [1, 0])
   await send(host, 'next', { round: 1 })
   const next = await until(guest, state => state.round === 2 && state.phase === 'playing')
@@ -105,8 +113,15 @@ test('Sala, pantalla de grupo, turnos, letras únicas y revancha', async t => {
   await play(guest, 'Ñ')
   await until(host, state => state.active === state.me && state.round === 2)
   await play(host, 'B')
+  const third = await until(guest, state => state.turn > next.turn && state.active === state.me)
+  assert.equal(third.theme, next.theme)
+  assert.equal(third.round, 2)
+  assert.deepEqual(third.usedLetters, ['Ñ', 'B'])
+  assert.ok(third.deadline - third.now > 14500)
+  await play(guest, 'C')
+  await passAround(host, guest)
   const final = await until(screen, state => state.phase === 'final')
-  assert.deepEqual(final.players.map(player => player.score), [2, 1])
+  assert.deepEqual(final.players.map(player => player.score), [2, 2])
   await send(host, 'rematch')
   const again = await until(host, state => state.phase === 'lobby')
   assert.deepEqual(again.players.map(player => player.score), [0, 0])
@@ -133,6 +148,7 @@ test('Una biblioteca limita el sorteo a sus temas sin repetirlos', async t => {
     await play(first, 'A')
     await until(second, state => state.round === round && state.active === state.me)
     await play(second, 'B')
+    await passAround(first, second)
     if (round < 10) await send(host, 'next', { round })
   }
   assert.equal(drawn.size, 10)
@@ -163,6 +179,7 @@ test('Reconexión durante el turno, vencimiento y cambio de anfitrión', async t
   const second = await until(guest, state => state.active === state.me)
   assert.deepEqual(second.history, [{ id: first.me, letter: null }])
   await play(guest, 'C')
+  await passAround(resumed, guest)
   await send(resumed, 'next', { round: 1 })
   await until(guest, state => state.round === 2 && state.phase === 'playing')
   await play(guest, 'A')
@@ -206,10 +223,17 @@ test('Funciones de Netlify conservan los turnos y la pantalla del grupo entre so
   assert.equal(second.state.active, guest.state.me)
   assert.equal(second.state.players[0].score, 1)
   assert.equal((await send('play', guest.response.token, { ...letter, turn: second.state.turn })).response.ok, false)
+  const third = await send('play', guest.response.token, { ...letter, turn: second.state.turn, letter: 'B' })
+  assert.equal(third.state.active, first.state.me)
+  assert.equal(third.state.theme, first.state.theme)
+  assert.deepEqual(third.state.usedLetters, ['Ñ', 'B'])
+  await send('play', host.response.token, { ...letter, turn: third.state.turn, letter: 'C' })
+  room.deadline = Date.now() - 1
+  assert.equal((await send('sync')).state.active, first.state.me)
   room.deadline = Date.now() - 1
   const final = await send('sync')
   assert.equal(final.state.phase, 'final')
-  assert.deepEqual(final.state.history.map(entry => entry.letter), ['Ñ', null])
+  assert.deepEqual(final.state.history.map(entry => entry.letter), ['Ñ', 'B', 'C', null, null])
   const again = await send('rematch', host.response.token)
   assert.equal(again.state.phase, 'lobby')
   assert.deepEqual(again.state.players.map(player => player.score), [0, 0])
@@ -278,6 +302,32 @@ test('En Netlify, agotar las letras da un punto a cada superviviente', async () 
   assert.equal(final.state.history.length, 27)
 })
 
+test('Clásico permite jugar las 27 letras y reabre la ronda si se rechaza la última', async t => {
+  const connect = await setup(t)
+  const host = await connect()
+  const guest = await connect()
+  const { code } = await send(host, 'create', { name: 'Kiko', avatar: 0, rounds: 1, review: true })
+  await send(guest, 'join', { code, name: 'Mara', avatar: 24 })
+  await send(host, 'start')
+  const first = await until(host, state => state.phase === 'playing')
+  for (const [index, letter] of [...first.alphabet].entries()) {
+    const player = index % 2 ? guest : host
+    await until(player, state => state.active === state.me)
+    await play(player, letter)
+  }
+  const final = await until(host, state => state.phase === 'final')
+  assert.deepEqual(final.players.map(player => player.score), [14, 13])
+  await send(host, 'review', { round: 1, turn: final.turn })
+  const paused = await until(host, state => state.phase === 'review')
+  await send(host, 'resolve', { round: 1, turn: paused.turn, accepted: false })
+  const resumed = await until(guest, state => state.phase === 'playing' && state.active === state.me)
+  assert.equal(resumed.usedLetters.length, 26)
+  assert.equal(resumed.theme, first.theme)
+  await play(guest, 'Z')
+  const corrected = await until(host, state => state.phase === 'final' && state.turn > paused.turn)
+  assert.deepEqual(corrected.players.map(player => player.score), [13, 14])
+})
+
 test('Solo el anfitrión puede revisar la última letra y el reloj conserva el tiempo', async t => {
   const connect = await setup(t)
   const host = await connect()
@@ -312,15 +362,10 @@ test('Solo el anfitrión puede revisar la última letra y el reloj conserva el t
   await send(host, 'resolve', verdict, false)
   await send(guest, 'play', { ...action, letter: 'A' }, false)
   await play(guest, 'A')
+  await passAround(host, guest)
   const final = await until(host, state => state.phase === 'final')
   assert.deepEqual(final.players.map(player => player.score), [0, 1])
-  await send(host, 'review', { round: 1, turn: final.turn })
-  const checking = await until(host, state => state.phase === 'review')
-  await send(host, 'resolve', { round: 1, turn: checking.turn, accepted: true })
-  const accepted = await until(host, state => state.phase === 'final')
-  assert.equal(accepted.reviewMove, null)
-  assert.deepEqual(accepted.players.map(player => player.score), [0, 1])
-  await send(host, 'review', { round: 1, turn: accepted.turn }, false)
+  await send(host, 'review', { round: 1, turn: final.turn }, false)
 })
 
 test('Desempate con líderes, cinco segundos, revisión de la última letra y revancha', async t => {
@@ -338,6 +383,7 @@ test('Desempate con líderes, cinco segundos, revisión de la última letra y re
   await play(guest, 'A')
   await until(other, state => state.me === state.active)
   await play(other, 'B')
+  await passAround(host, guest, other)
   const tied = await until(host, state => state.tiePending)
   assert.equal(tied.phase, 'results')
   assert.deepEqual(tied.tiePlayers, [guest.state.me, other.state.me])
@@ -367,7 +413,7 @@ test('Desempate con líderes, cinco segundos, revisión de la última letra y re
   assert.equal(lobby.tiebreak, true)
 })
 
-test('En Netlify una revisión guarda el tiempo restante y puede deshacer el empate final', async () => {
+test('En Netlify una revisión guarda el tiempo restante y puede deshacer un empate', async () => {
   const { processRoom } = require('./room')
   let room
   async function request(event, token, payload = {}) {
@@ -389,12 +435,13 @@ test('En Netlify una revisión guarda el tiempo restante y puede deshacer el emp
   await request('resolve', token, { round: 1, turn: room.turn, accepted: true })
   assert.ok(room.deadline - Date.now() <= 2000)
   await request('play', guest.response.token, { round: 1, turn: room.turn, letter: 'B' })
-  assert.equal(room.tiePending, true)
+  assert.equal(room.phase, 'playing')
   await request('review', token, { round: 1, turn: room.turn })
   const corrected = await request('resolve', token, { round: 1, turn: room.turn, accepted: false })
-  assert.equal(corrected.state.phase, 'final')
+  assert.equal(corrected.state.phase, 'playing')
   assert.equal(corrected.state.tiePending, false)
   assert.deepEqual(corrected.state.players.map(player => player.score), [1, 0])
+  assert.deepEqual(corrected.state.usedLetters, ['A'])
 })
 
 test('El libro del grupo mantiene el secreto y exige temas distintos para cada ronda', async t => {
@@ -425,6 +472,7 @@ test('El libro del grupo mantiene el secreto y exige temas distintos para cada r
   await play(host, 'A')
   await until(guest, state => state.me === state.active)
   await play(guest, 'B')
+  await passAround(host, guest)
   await until(host, state => state.phase === 'results')
   await send(host, 'next', { round: 1 })
   const second = await until(guest, state => state.round === 2 && state.phase === 'playing')
@@ -455,6 +503,7 @@ test('Equipos alternan integrantes y descuentan dos puntos al rechazar una letra
     if (!i) assert.deepEqual(next.teamScores, { red: 0, blue: 0 })
     await play(guest, ['A', 'B', null][i])
   }
+  await passAround(host, guests[0], guests[1])
   const tied = await until(host, state => state.tiePending)
   assert.deepEqual(tied.teamScores, { red: 1, blue: 1 })
   assert.equal(tied.tiePlayers.length, 4)
@@ -576,6 +625,7 @@ test('Letra libre desbloquea una sola letra sin alterar el reloj ni el puntaje',
   assert.deepEqual(released.usedLetters, [])
   await send(host, 'free', { ...action, turn: released.turn }, false)
   await play(guest, 'A')
+  await passAround(host, guest)
   const result = await until(host, state => state.phase === 'results')
   assert.deepEqual(result.usedLetters, ['A'])
   assert.deepEqual(result.players.map(player => player.score), [1, 1])

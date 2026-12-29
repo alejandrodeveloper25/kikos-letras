@@ -11,6 +11,8 @@
   font-display: swap;
 }
 :root {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --ink: #42283b;
   --purple: #176061;
   --line: #ddc59f;
@@ -25,6 +27,7 @@
 body {
   margin: 0;
   min-height: 100svh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: flex;
   flex-direction: column;
   background: url('/assets/biblioteca.webp') center / cover no-repeat fixed;
@@ -844,7 +847,7 @@ dialog form { flex-shrink: 0 }
   .storybook { width: min(45vw, 100svh - 132px); margin: 0 }
   .story .turn-title { flex: 1; min-width: 0 }
   .round-options label { font-size: 14px; gap: 6px }
-  .round-options select { font-size: 15px; padding: 4px }
+  .round-options select { font-size: 16px; padding: 4px }
   .game .settings h2 { margin-bottom: 5px }
 }
 
@@ -979,4 +982,100 @@ dialog form { flex-shrink: 0 }
   #weekly-card h2 { margin-bottom: 4px; font-size: 21px }
   #weekly-card { padding: 12px 18px }
   #weekly-card canvas { max-height: 49svh }
+}
+
+.settings .classic-note, .results .round-reason {
+  margin: 6px auto;
+  font-size: 14px;
+  color: var(--purple);
+  text-align: center;
+}
+.key { -webkit-tap-highlight-color: transparent }
+@media (max-width: 680px) {
+  .playing main { padding-inline: 6px }
+  .playing .game { padding-inline: 9px }
+  .board-controls { min-height: 42px }
+  .board-controls button, .board .score-button { min-height: 40px }
+  .board-controls:has(.free-button) button { font-size: 13px }
+  .board .score-button { margin-top: 8px }
+  .wheel, .screen .wheel {
+    width: min(100%, max(270px, 100svh - 270px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 385px) {
+  .board-controls:has(.free-button) button { font-size: 12px }
+  .settings .classic-note, .results .round-reason { font-size: 13px }
+}
+@media (max-height: 640px) and (max-width: 680px) {
+  .wheel, .screen .wheel { width: min(100%, max(260px, 100svh - 245px)) }
+  .settings .classic-note { margin-block: 4px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  header { padding-top: 4px }
+  .brand, header button { height: 31px }
+  main, .playing main { padding: 4px 8px 12px }
+  .game, .playing .game { padding: 7px 12px 10px }
+  .game-bar { margin-bottom: 4px; padding-bottom: 4px }
+  .game-bar .identity .face { width: 26px }
+  .game-bar .library-button { padding-block: 4px }
+  .board { display: block }
+  .board .scores { display: none }
+  .board .score-button { display: flex; margin: 0 auto; min-height: 36px }
+  .turn {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 42%);
+    grid-template-rows: 1fr auto 1fr;
+    gap: 6px 12px;
+  }
+  .wheel, .screen .wheel {
+    width: min(100%, 100svh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    grid-area: 1 / 1 / 4 / 2;
+    margin: auto;
+  }
+  .turn-title, .screen .turn-title { font-size: 20px; flex-direction: row; align-self: end }
+  .turn-title .face { width: 32px }
+  .turn-title strong { white-space: nowrap }
+  .board-controls { flex-flow: row wrap; min-height: 0; gap: 4px }
+  .board-controls button { min-height: 36px; padding: 5px 8px }
+  .board .score-button { align-self: start }
+  .home main { grid-template-columns: 1fr 1fr; padding: 4px 10px 12px }
+  .home .logo img { max-height: 72svh }
+  .home .signup { padding: 10px 12px }
+  .home .signup h2 { font-size: 21px; margin-bottom: 5px }
+  .home .field { margin-block: 4px 6px }
+  .home .actions, .home .browse { margin-top: 6px }
+  .home .actions button { font-size: 16px; padding: 6px 8px; min-height: 36px }
+  .settings h2, .game .settings h2 { display: none }
+  .settings .classic-note, .settings p, .screen-link { font-size: 13px; margin-top: 5px }
+  .settings .extra-rules, .settings .lobby-actions, .settings .primary { margin-top: 6px }
+  .settings .lobby-actions button, .settings .extra-rules button { padding: 5px 8px; min-height: 34px }
+  .settings .primary { min-height: 38px; padding: 5px 8px; font-size: 18px }
+  .story { display: flex; align-items: center; gap: 12px }
+  .storybook { width: min(45vw, 100svh - 130px); margin: 0 }
+  .story .turn-title { flex: 1 }
+  .game .results { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; align-items: center }
+  .results h2, .results h3, .results .primary, .results .result-actions { margin: 0 }
+  .results h2, .results .winner { font-size: 20px }
+  .results h3 { font-size: 17px }
+  .results .winner img { width: 42px }
+  .results .round-reason { grid-column: 1; margin: 0; font-size: 13px }
+  .results .summary-scores, .results .team-scores { grid-area: 1 / 2 / 5 / 3 }
+  .results .summary-scores li { padding: 3px 6px }
+  .results .primary { min-height: 36px; padding: 4px 8px; font-size: 17px }
+  .results .primary, .results .result-actions { grid-column: 1 / -1 }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .home .browse { padding: 3px; font-size: 14px }
+  .settings .round-options { gap: 4px 8px }
+  .settings .round-options label:first-child { width: auto }
+  .settings .round-options label { font-size: 13px }
+  .settings .round-options select { padding: 3px }
+  .settings .round-options #mode { max-width: 145px }
+  .settings .classic-note { margin-block: 2px }
+  .settings .lobby-actions { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .settings .lobby-actions button:last-child { grid-column: auto }
+  .settings .lobby-actions button { font-size: 13px }
+  .game .settings .screen-link { margin-top: 5px }
+  .results .result-actions { grid-column: 1 }
+  .results .primary { grid-column: 2 }
 }

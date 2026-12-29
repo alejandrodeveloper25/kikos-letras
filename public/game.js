@@ -300,8 +300,9 @@ function lobby(host) {
         <label>Rondas ${host && !weekly ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), settings.rounds)}</select>` : weekly ? 5 : state.rounds}</label>
         <label>Segundos por turno ${host && !weekly ? `<select id="seconds">${options([10, 15, 20, 30], settings.seconds)}</select>` : weekly ? 10 : state.seconds}</label>
       </div>
-      ${weekly ? '<p class="weekly-note">Cinco temas en Clásico. Suma los puntos del grupo y comparte la tarjeta al terminar.</p>' :
-      `<div class="extra-rules">
+      ${weekly ? '<p class="weekly-note">Cinco temas. Un turno por persona y tema. Comparte la tarjeta al terminar.</p>' :
+      `${settings.mode === 'classic' ? '<p class="classic-note">Los turnos se repiten hasta agotar las letras o pasar todos seguidos.</p>' : ''}
+      <div class="extra-rules">
         <button data-action="rules">${icon('settings-2', 18)} Reglas · ${ruleCount}</button>
         <button data-action="libraries">${icon('library', 18)} ${book === 'only' ? 'Solo el grupo' : book === 'mixed' ? 'Temas mixtos' : 'Bibliotecas · ' + settings.libraries.length}</button>
       </div>`}
@@ -465,13 +466,13 @@ function playing(host) {
           out ? '<span>Fuera de esta ronda.</span>' :
           `<span>${hint || 'Quien tiene el turno dice una palabra y toca su inicial.'}</span>`}
       </div>
+      <button class="score-button" data-action="scores">${icon('trophy')} ${state.teams ? 'Rojo ' + state.teamScores.red + ' · Azul ' + state.teamScores.blue : 'Marcador'}</button>
     </section>
     <section class="scores">
       <h3>${icon('trophy')} Marcador</h3>
       ${teamScores()}
       ${standings(state.players)}
     </section>
-    <button class="score-button" data-action="scores">${icon('trophy')} ${state.teams ? 'Rojo ' + state.teamScores.red + ' · Azul ' + state.teamScores.blue : 'Marcador'}</button>
   </div>`
 }
 
@@ -552,6 +553,8 @@ function results(host) {
     <h2>${final && state.weekly ? 'Reto de la semana' : final ? '¡Fin de la partida!' : state.tiePending ? 'Empate en el primer lugar' : state.mode === 'elimination' ? roundTitle : 'Fin de la ronda'}</h2>
     ${final ? `<div class="winner"><img src="/assets/kiko-win.webp" alt=""><b>${state.weekly ? groupScore() + ' puntos en grupo' : title}</b></div>` : ''}
     <h3>${state.tiePending ? 'Desempate relámpago · 5 s' : `<small>${esc(currentLibrary())}</small>${esc(state.theme)}`}</h3>
+    ${state.mode === 'classic' && !state.weekly && !state.tiePending ? `<p class="round-reason">${state.usedLetters.length === state.alphabet.length ? '¡Se usaron todas las letras!' :
+      state.players.filter(player => player.online).length < 2 ? 'Quedó un solo jugador.' : 'Todos pasaron o se quedaron sin tiempo seguidos.'}</p>` : ''}
     ${state.teams ? teamScores() : `<div class="summary-scores">${standings(summary.slice(0, 3))}</div>`}
     <div class="result-actions">
       ${final && state.weekly ? `<button data-action="card">${icon('share-2', 17)} Compartir tarjeta</button>` : ''}
