@@ -4,15 +4,19 @@ const { randomInt, randomUUID } = require('node:crypto')
 const QRCode = require('qrcode')
 
 const libraries = require('./public/libraries')
+const words = require('./kiko-words')
 const options = Object.keys(libraries)
 const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'
 const introMs = 5000
+const stealMs = 3000
+const kikoMs = 2500
+const commonLetters = 'MPCASRTDBL'
 const difficult = [...'JKÑQWXYZ']
 const teams = ['red', 'blue']
 const weeklySettings = {
   rounds: 5, seconds: 10, libraries: options, mode: 'classic', book: 'standard',
   review: false, tiebreak: false, teams: false, rescue: false, bonus: false,
-  freeLetter: false, hints: false
+  freeLetter: false, hints: false, steal: false
 }
 
 function weeklyChallenge() {
@@ -38,21 +42,34 @@ function activateWeekly(room) {
   room.weeklyId = weeklyChallenge().id
 }
 
+function applyMode(room, mode) {
+  room.mode = mode
+  room.steal = mode === 'classic' && Boolean(room.steal)
+  if (mode !== 'duel') return
+  room.book = 'standard'
+  if (!room.libraries.length) room.libraries = options
+  room.teams = room.review = room.tiebreak = room.rescue = room.bonus = room.freeLetter = false
+}
+
 function configure(room, {
   rounds = 5, seconds = 10, libraries: selected = room.libraries || options,
   mode, review = room.review ?? false, tiebreak = room.tiebreak ?? false,
   teams = room.teams ?? false, rescue = room.rescue ?? false, bonus = room.bonus ?? false,
   book = room.book || 'standard', freeLetter = room.freeLetter ?? false,
-  hints = room.hints ?? false, weekly = room.weekly ?? false
+  hints = room.hints ?? false, weekly = room.weekly ?? false,
+  steal = room.steal ?? false, difficulty = room.difficulty || 'normal'
 }) {
-  requireAction([review, tiebreak, teams, rescue, bonus, freeLetter, hints, weekly]
+  requireAction([review, tiebreak, teams, rescue, bonus, freeLetter, hints, weekly, steal]
     .every(value => typeof value === 'boolean'), 'Revisa las reglas de la sala.')
   if (mode === undefined) mode = room.regularSettings?.mode || room.mode || 'classic'
-  requireAction(['classic', 'elimination', 'chain'].includes(mode), 'Elige un modo de juego.')
+  requireAction(['classic', 'elimination', 'chain', 'duel'].includes(mode), 'Elige un modo de juego.')
+  requireAction(['easy', 'normal', 'hard'].includes(difficulty), 'Elige la dificultad de Kiko.')
+  requireAction(mode !== 'duel' || room.players.filter(player => player.socket || player.grace).length <= 1,
+    'El duelo es para una persona. Elige otro modo para jugar en grupo.')
   if (room.weekly) {
     requireAction(!weekly, 'Desactiva el reto semanal para cambiar los ajustes.')
     Object.assign(room, room.regularSettings)
-    room.mode = mode
+    applyMode(room, mode)
     room.weekly = false
     room.weeklyId = room.weeklyThemes = room.regularSettings = null
     return
@@ -67,7 +84,6 @@ function configure(room, {
   room.rounds = rounds
   room.seconds = seconds
   room.libraries = selected
-  room.mode = mode
   room.review = review
   room.tiebreak = tiebreak
   room.teams = teams
@@ -76,6 +92,9 @@ function configure(room, {
   room.book = book
   room.freeLetter = freeLetter
   room.hints = hints
+  room.difficulty = difficulty
+  room.steal = steal
+  applyMode(room, mode)
   if (weekly) activateWeekly(room)
 }
 
@@ -85,6 +104,7 @@ function balanceTeams(room) {
 
 function addPlayer(room, { name, avatar }) {
   requireAction(room.phase === 'lobby', 'La partida ya comenzó.')
+  requireAction(room.mode !== 'duel' || !room.players.length, 'Esta sala está en duelo contra Kiko.')
   requireAction(room.players.length < 16, 'La sala está llena.')
   requireAction(typeof name === 'string' && name.trim() && name.trim().length <= 20, 'Escribe un nombre de hasta 20 caracteres.')
   requireAction(Number.isInteger(avatar) && avatar >= 0 && avatar < 36, 'Elige un avatar.')
@@ -162,11 +182,11 @@ function isChain(room) {
 }
 
 function continuousClassic(room) {
-  return room.mode === 'classic' && !room.weekly && !room.tieBreak
+  return (room.mode === 'classic' || room.mode === 'duel') && !room.weekly && !room.tieBreak
 }
 
 function availablePlayers(room) {
-  return room.players.filter(player => player.socket || player.grace)
+  return room.players.filter(player => player.socket || player.grace || player.bot)
 }
 
 function usedLetters(room) {
@@ -185,6 +205,8 @@ function snapshot(room) {
     bonusLetters: room.bonusLetters || [], book: room.book || 'standard',
     topicCount: groupTopics(room).length, customTheme: Boolean(room.customTheme),
     hints: Boolean(room.hints), freeLetter: Boolean(room.freeLetter) && !isChain(room),
+    difficulty: room.difficulty || 'normal', steal: Boolean(room.steal),
+    stolenFrom: room.stolenFrom ?? null,
     freedLetter: room.freedLetter ?? null,
     usedLetters: usedLetters(room),
     requiredLetter: isChain(room) ? room.history.findLast(entry => entry.letter)?.letter ?? null : null,
@@ -194,8 +216,9 @@ function snapshot(room) {
     tiePlayers: room.tieBreak ? room.tiePlayers : room.tiePending ? leaders(room) : [],
     turn: room.turn, active: room.active,
     deadline: room.deadline, now: Date.now(), history: room.history,
-    players: room.players.map(({ id, name, avatar, socket, points, score, eliminated, team, rescueUsed }) => ({
-      id, name, avatar, online: Boolean(socket), points, score, eliminated: Boolean(eliminated), team, rescueUsed: Boolean(rescueUsed)
+    players: room.players.map(({ id, name, avatar, socket, points, score, eliminated, team, rescueUsed, bot }) => ({
+      id, name, avatar, online: Boolean(socket || bot), points, score, eliminated: Boolean(eliminated), team, rescueUsed: Boolean(rescueUsed),
+      ...(bot ? { bot: true } : {})
     }))
   }
 }
@@ -223,6 +246,7 @@ function reset(room) {
   room.round = 0
   room.theme = ''
   room.history = []
+  room.stolenFrom = null
   room.freedLetter = null
   room.active = null
   room.deadline = 0
@@ -267,6 +291,7 @@ function startRound(room) {
   }
   room.teamPoints = teamTotals()
   room.history = []
+  room.stolenFrom = null
   room.freedLetter = null
   room.reviewed = false
   for (const player of room.players) {
@@ -291,7 +316,7 @@ function startRound(room) {
     room.order = [...ids.slice(first), ...ids.slice(0, first)]
   }
   room.round++
-  room.active = room.order.find(id => room.players.some(player => player.id === id && player.socket)) || null
+  room.active = room.order.find(id => room.players.some(player => player.id === id && (player.socket || player.bot))) || null
   schedule(room, introMs)
 }
 
@@ -305,21 +330,66 @@ function schedule(room, duration) {
   }, duration)
 }
 
+function kikoAnswer(room) {
+  const used = usedLetters(room)
+  const choices = words[room.theme].filter(word => !used.includes(word[0]))
+  if (!choices.length) return null
+  const common = choices.filter(word => commonLetters.includes(word[0]))
+  const pool = room.difficulty === 'hard' && common.length ? common : choices
+  if (room.difficulty === 'easy' && randomInt(3) === 0) return null
+  return pool[randomInt(pool.length)]
+}
+
+function canSteal(room, player) {
+  if (!player.socket || player.id === room.active) return false
+  return !room.teams || player.team !== room.players.find(member => member.id === room.active).team
+}
+
 function advance(room) {
   if (room.phase === 'intro') {
     room.phase = 'playing'
     nextTurn(room)
-  } else {
-    const player = room.players.find(member => member.id === room.active)
-    const rescued = Boolean(room.rescue && (room.mode === 'elimination' || room.tieBreak) &&
-      player.socket && !player.rescueUsed)
-    finishTurn(room, null, rescued)
+    return
   }
+  if (room.phase === 'steal') {
+    room.phase = 'playing'
+    nextTurn(room)
+    return
+  }
+  const player = room.players.find(member => member.id === room.active)
+  if (player.bot) {
+    const word = kikoAnswer(room)
+    finishTurn(room, word?.[0] ?? null, { word })
+    return
+  }
+  if (room.steal && continuousClassic(room) && !room.stolenFrom && player.socket &&
+      room.players.some(member => canSteal(room, member))) {
+    room.history.push({ id: player.id, letter: null })
+    room.order.push(player.id)
+    room.phase = 'steal'
+    room.turn++
+    schedule(room, stealMs)
+    return
+  }
+  const rescued = Boolean(room.rescue && (room.mode === 'elimination' || room.tieBreak) &&
+    player.socket && !player.rescueUsed)
+  finishTurn(room, null, { rescued })
+}
+
+function claimSteal(room, player, { round, turn }) {
+  requireAction(room.phase === 'steal' && room.round === round && room.turn === turn, 'El robo de turno ya terminó.')
+  requireAction(canSteal(room, player), 'Este turno es para los demás jugadores.')
+  room.stolenFrom = room.active
+  room.active = player.id
+  room.phase = 'playing'
+  room.turn++
+  schedule(room, room.seconds * 1000)
 }
 
 function finishRound(room) {
   clearTimeout(room.timer)
   room.active = null
+  room.stolenFrom = null
   const last = room.round >= room.rounds
   const tied = room.teams ? !winnerTeam(room) &&
     new Set(room.players.filter(member => member.socket || member.grace).map(member => member.team)).size === 2
@@ -354,7 +424,8 @@ function nextTurn(room) {
   if ((room.tieBreak || room.mode === 'elimination') && finishElimination(room)) return
   if (continuousClassic(room)) {
     const players = availablePlayers(room)
-    const lastTurns = room.history.slice(-players.length)
+    // A missed bonus attempt cannot count as the claimant's regular pass.
+    const lastTurns = room.history.filter(move => !move.stolen || move.letter).slice(-players.length)
     const everyonePassed = players.every(player => lastTurns.some(move => move.id === player.id && !move.letter))
     if (players.length < 2 || everyonePassed || usedLetters(room).length === alphabet.length) return finishRound(room)
   }
@@ -367,10 +438,10 @@ function nextTurn(room) {
   while (room.order.length) {
     const id = room.order.shift()
     const player = room.players.find(member => member.id === id)
-    if (player.eliminated || (!player.socket && !player.grace)) continue
+    if (player.eliminated || (!player.socket && !player.grace && !player.bot)) continue
     room.active = id
     room.turn++
-    schedule(room, room.tieBreak ? 5000 : room.seconds * 1000)
+    schedule(room, player.bot ? kikoMs : room.tieBreak ? 5000 : room.seconds * 1000)
     return
   }
   finishRound(room)
@@ -397,9 +468,13 @@ function releaseLetter(room, { round, turn, letter }) {
   room.turn++
 }
 
-function finishTurn(room, letter, rescued = false) {
+function finishTurn(room, letter, { rescued, word } = {}) {
   room.reviewed = false
-  room.history.push({ id: room.active, letter, ...(rescued ? { rescued: true } : {}) })
+  const move = { id: room.active, letter }
+  if (rescued) move.rescued = true
+  if (word) move.word = word
+  if (room.stolenFrom) move.stolen = true
+  room.history.push(move)
   const player = room.players.find(member => member.id === room.active)
   if (room.tieBreak || room.mode === 'elimination') {
     if (rescued) player.rescueUsed = true
@@ -407,17 +482,28 @@ function finishTurn(room, letter, rescued = false) {
     if (!player.eliminated) room.order.push(player.id)
   } else {
     if (letter !== null) scoreLetter(room, player, letter, 1)
-    if (continuousClassic(room) && (player.socket || player.grace)) room.order.push(player.id)
+    if (room.stolenFrom) {
+      room.active = room.stolenFrom
+      room.stolenFrom = null
+    } else if (continuousClassic(room) && (player.socket || player.grace || player.bot)) {
+      room.order.push(player.id)
+    }
   }
   nextTurn(room)
 }
 
 function playerLeft(room, player) {
+  if (player.bot) return
   if (room.phase === 'lobby') balanceTeams(room)
+  if (room.phase === 'steal') {
+    if (availablePlayers(room).length < 2) finishRound(room)
+    return
+  }
   if (room.phase !== 'intro' && room.phase !== 'playing') return
   if (room.tieBreak && !room.tiePlayers.includes(player.id)) return
   if (room.tieBreak || room.mode === 'elimination') player.eliminated = true
   if (room.phase === 'intro') {
+    if (room.mode === 'duel' && availablePlayers(room).length < 2) return finishRound(room)
     if (room.active === player.id) {
       room.active = room.order.find(id => room.players.some(member => member.id === id && member.socket)) || null
     }
@@ -500,7 +586,7 @@ async function newRoom(code, url, data, local) {
 }
 
 function act(room, player, event, data) {
-  requireAction(player && (['play', 'topic'].includes(event) || room.host === player.id))
+  requireAction(player && (['play', 'topic', 'steal'].includes(event) || room.host === player.id))
   switch (event) {
     case 'topic':
       setTopic(room, player, data)
@@ -511,9 +597,12 @@ function act(room, player, event, data) {
       break
     case 'start':
       requireAction(room.phase === 'lobby')
-      requireAction(room.players.filter(other => other.socket).length >= 2, 'Se necesitan al menos dos jugadores.')
+      requireAction(room.mode === 'duel' || room.players.filter(other => other.socket).length >= 2, 'Se necesitan al menos dos jugadores.')
       prepareThemes(room)
       room.players = room.players.filter(other => other.socket)
+      if (room.mode === 'duel') {
+        room.players.push({ id: randomUUID(), name: 'Kiko', avatar: 0, bot: true, score: 0, points: 0 })
+      }
       balanceTeams(room)
       startRound(room)
       break
@@ -528,6 +617,9 @@ function act(room, player, event, data) {
       finishTurn(room, letter)
       break
     }
+    case 'steal':
+      claimSteal(room, player, data)
+      break
     case 'free':
       releaseLetter(room, data)
       break
@@ -593,11 +685,11 @@ async function processRoom({ room, event, payload, token, url }) {
       if (host !== room.host) changed = true
       room.host = host
     }
-    const expired = room.phase === 'playing' && now >= room.deadline
+    const expired = ['playing', 'steal'].includes(room.phase) && now >= room.deadline
     for (const member of room.players) {
       if (!member.socket) playerLeft(room, member)
     }
-    if ((room.phase === 'intro' || room.phase === 'playing') && now >= room.deadline) {
+    if (['intro', 'playing', 'steal'].includes(room.phase) && now >= room.deadline) {
       advance(room)
       changed = true
     }

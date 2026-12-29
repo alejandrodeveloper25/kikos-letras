@@ -47,7 +47,8 @@ const gameSound = (() => {
     if (!context) return
     const visible = !document.hidden
     effectGain.gain.value = visible && effects.checked ? 1 : 0
-    const volume = state?.phase === 'intro' && voiceEnabled ? .06 : state?.phase === 'playing' ? .22 : .46
+    const speaking = voiceEnabled && (state?.phase === 'intro' || state?.history.at(-1)?.word)
+    const volume = speaking ? .06 : ['playing', 'steal'].includes(state?.phase) ? .22 : .46
     musicGain.gain.setTargetAtTime(visible && music.checked ? volume : 0, context.currentTime, .08)
     if (!visible || !music.checked || loop) return
     const buffer = await load('library.mp3')
@@ -90,6 +91,7 @@ const gameSound = (() => {
     }
     if (next.freedLetter && !previous.freedLetter) play('join')
     if (next.phase === previous.phase) return
+    if (next.phase === 'steal' || next.stolenFrom) play('bonus')
     if (next.phase === 'review') play('join')
     if (previous.phase === 'review' && next.phase === 'playing') play(move?.letter ? 'bonus' : 'miss')
     if (next.phase === 'results') play('round')
@@ -97,7 +99,8 @@ const gameSound = (() => {
   }
 
   function countdown(seconds) {
-    if (seconds < 1 || seconds > 3 || state.phase !== 'playing') return
+    if (seconds < 1 || seconds > 3 || !['playing', 'steal'].includes(state.phase)) return
+    if (state.players.some(player => player.bot && player.id === state.active)) return
     const key = [state.round, state.turn, seconds].join('/')
     if (key === lastTick) return
     lastTick = key

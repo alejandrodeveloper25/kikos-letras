@@ -1,6 +1,6 @@
 # Kiko’s Letras · Kokolabs
 
-Juego presencial de palabras para 2 a 16 personas. Cada participante usa su celular y el grupo puede compartir una pantalla.
+Juego de palabras para una persona contra Kiko o para grupos de 2 a 16 personas. Cada participante usa su celular y el grupo puede compartir una pantalla.
 
 ## Iniciar el servidor
 
@@ -40,6 +40,7 @@ Kiko abre el libro y anuncia el tema sorteado al iniciar cada ronda. Los temas n
 Di una palabra en voz alta y toca su inicial. Por ejemplo, si el tema es «Animales» y dices «gato», toca la G. El grupo comprueba las respuestas de viva voz. Cada letra queda bloqueada hasta la siguiente ronda. La ruleta tiene las 27 letras del español, incluida la Ñ.
 
 - **Clásico**. Los turnos se repiten con el mismo tema. Cada letra tocada suma un punto. Si pasas o se acaba el tiempo, sigue otra persona. La ronda termina cuando se agotan las letras, cuando todos pasan o se quedan sin tiempo en turnos consecutivos o cuando queda una sola persona conectada.
+- **Duelo contra Kiko**. Pulsa el botón de la portada o elige el modo en una sala donde estés a solas. Elige las bibliotecas, el número de rondas, tu tiempo por turno y la dificultad. Tú y Kiko alternan turnos como en Clásico. Kiko muestra su palabra y marca la inicial. Con la voz activa y una voz en español disponible, también la dice. En Fácil puede pasar, en Normal elige al azar y en Difícil busca las iniciales más comunes. Si se queda sin respuestas disponibles, pasa.
 - **Eliminación**. Los turnos se repiten con el mismo tema. Si pasas o se acaba el tiempo, quedas fuera de esa ronda. La última persona en juego suma un punto. Si se usan las 27 letras, cada participante que siga en juego suma un punto.
 - **Cadena de palabras**. La primera palabra empieza con cualquier letra. Di tu palabra y toca su última letra. Esa letra se destaca como inicial obligatoria para la siguiente persona. Por ejemplo, «gato» → O, «oso» → O, «oveja» → A. Puedes repetir letras. Cada respuesta suma un punto. Pasar conserva la inicial y una revisión que rechaza la jugada restaura la anterior.
 - **Reto semanal**. Cada lunes a las 00:00 UTC cambian los cinco temas. Cada participante tiene un turno de diez segundos por tema, sin reglas opcionales. Al terminar, pulsa **Compartir tarjeta** para ver los temas y los puntos acumulados por el grupo. Puedes guardar la imagen PNG o usar la función de compartir del dispositivo.
@@ -48,6 +49,7 @@ El anfitrión inicia la siguiente ronda y todos vuelven a jugar. El primer turno
 
 ## Reglas opcionales
 
+- **Robo de turno**. En Clásico, si el reloj llega a cero, los demás jugadores tienen tres segundos para tocar **¡Yo sé!**. En equipos solo pueden reclamar los rivales. El primero que llega obtiene un turno extra con el tiempo completo. Si elige una letra, suma los puntos habituales. Después sigue el orden normal, incluso si le toca de nuevo a quien ganó el robo. Pasar voluntariamente o agotar un turno extra no abre otro robo.
 - **Letra libre**. En Clásico y Eliminación, el anfitrión puede recuperar una letra usada por ronda. El reloj sigue corriendo y se mantienen los puntos de las jugadas anteriores.
 - **Pistas de Kiko**. El libro muestra un ejemplo para cada uno de los 160 temas de las bibliotecas. El grupo reserva esa palabra durante la ronda y puede seguir usando su inicial. Si el navegador admite voces en español, también se lee el ejemplo. Los aportes del grupo se presentan sin ejemplo.
 - **Por equipos**. La sala reparte a los jugadores entre Rojo y Azul. Los equipos se alternan y cada uno rota a sus integrantes. En Clásico se suman las letras de cada equipo. En Eliminación, el último equipo en juego gana un punto. Si se acaban las letras, cada equipo que siga en juego suma un punto. El desempate se juega entre los dos equipos.

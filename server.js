@@ -135,12 +135,12 @@ function createGame() {
       })
     }
 
-    for (const event of ['configure', 'topic', 'start', 'play', 'free', 'review', 'resolve', 'next', 'rematch']) {
+    for (const event of ['configure', 'topic', 'start', 'play', 'steal', 'free', 'review', 'resolve', 'next', 'rematch']) {
       socket.on(event, (data, ack) => {
         if (typeof ack !== 'function') return
         try {
           requireAction(player?.socket === socket)
-          if ((room.phase === 'intro' || room.phase === 'playing') && Date.now() >= room.deadline) {
+          if (['intro', 'playing', 'steal'].includes(room.phase) && Date.now() >= room.deadline) {
             advance(room)
             broadcast(room)
             throw new Error('El turno cambió.')

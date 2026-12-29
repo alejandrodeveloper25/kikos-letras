@@ -699,3 +699,136 @@ test('Reto semanal usa cinco temas iguales, bloquea ajustes y conserva la config
   assert.equal(next.id, '2026-12-28')
   assert.notDeepEqual(next.themes, first.themes)
 })
+
+test('En la sala, solo el primer rival que reclama el robo recibe el turno extra', async t => {
+  const connect = await setup(t)
+  const host = await connect()
+  const guest = await connect()
+  const other = await connect()
+  const { code } = await send(host, 'create', { name: 'Luz', avatar: 0 })
+  await send(guest, 'join', { code, name: 'Mara', avatar: 1 })
+  await send(other, 'join', { code, name: 'Nilo', avatar: 2 })
+  await send(host, 'configure', { steal: true, seconds: 20 })
+  const original = global.setTimeout
+  let expire
+  t.mock.method(global, 'setTimeout', (fn, ms, ...args) => {
+    if (ms === 20000) expire = fn
+    return original(fn, ms, ...args)
+  })
+  await send(host, 'start')
+  const first = await until(host, state => state.phase === 'playing')
+  await send(guest, 'steal', { round: 1, turn: first.turn }, false)
+  expire()
+  const window = await until(host, state => state.phase === 'steal')
+  assert.equal(window.active, first.me)
+  assert.ok(window.deadline - window.now > 2900 && window.deadline - window.now <= 3000)
+  const claim = { round: window.round, turn: window.turn }
+  await send(host, 'steal', claim, false)
+  const contenders = [guest, other]
+  const replies = await Promise.all(contenders.map(player => player.timeout(2000).emitWithAck('steal', claim)))
+  assert.equal(replies.filter(reply => reply.ok).length, 1)
+  const winner = contenders[replies.findIndex(reply => reply.ok)]
+  const bonus = await until(winner, state => state.phase === 'playing' && state.active === state.me)
+  assert.ok(bonus.deadline - bonus.now > 19000)
+  await send(winner, 'play', { ...claim, letter: 'A' }, false)
+  await play(winner, 'A')
+  const next = await until(guest, state => state.turn > bonus.turn)
+  assert.equal(next.active, next.me)
+  assert.deepEqual(next.history.map(move => move.letter), [null, 'A'])
+  assert.equal(next.players.find(player => player.id === bonus.me).score, 1)
+})
+
+test('En Netlify, el robo expira sin reclamo y el turno extra no abre otro robo', async t => {
+  const { processRoom } = require('./room')
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  let room
+  async function request(event, token, payload = {}, ok = true) {
+    const result = await processRoom({ room: structuredClone(room), event, token, payload, url: 'https://example.org' })
+    assert.equal(result.response.ok, ok, result.response.error)
+    room = result.room
+    return result
+  }
+  const host = await request('create', null, { name: 'Luz', avatar: 0, rounds: 1, steal: true })
+  const guest = await request('join', null, { name: 'Mara', avatar: 1 })
+  const a = host.response.token
+  const b = guest.response.token
+  await request('start', a)
+  now = room.deadline
+  await request('sync', a)
+  await request('play', a, { round: 1, turn: room.turn, letter: null })
+  assert.equal(room.phase, 'playing')
+  await request('play', b, { round: 1, turn: room.turn, letter: 'A' })
+  now += 5000
+  await request('sync', b)
+  now = room.deadline
+  await request('sync', a)
+  assert.equal(room.phase, 'steal')
+  const claim = { round: 1, turn: room.turn }
+  now = room.deadline
+  await request('steal', b, claim, false)
+  assert.equal(room.phase, 'playing')
+  assert.equal(room.active, guest.state.me)
+  await request('play', b, { round: 1, turn: room.turn, letter: 'B' })
+  now += 5000
+  await request('sync', b)
+  now = room.deadline
+  await request('sync', a)
+  await request('steal', b, claim, false)
+  await request('steal', b, { round: 1, turn: room.turn })
+  now += 5000
+  await request('sync', a)
+  now = room.deadline
+  await request('sync', b)
+  assert.equal(room.phase, 'playing')
+  assert.equal(room.active, guest.state.me)
+  assert.deepEqual(room.history.map(move => move.letter), [null, 'A', null, 'B', null, null])
+})
+
+test('Duelo en Netlify: Kiko responde con una inicial libre y sale de la sala al pedir revancha', async t => {
+  const { processRoom } = require('./room')
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  let room
+  let token
+  async function request(event, payload = {}) {
+    const result = await processRoom({ room: structuredClone(room), event, token, payload, url: 'https://example.org' })
+    assert.equal(result.response.ok, true, result.response.error)
+    room = result.room
+    token ||= result.response.token
+    return result.state
+  }
+  const host = await request('create', { name: 'Luz', avatar: 0 })
+  await request('configure', { mode: 'duel', rounds: 1 })
+  const intro = await request('start')
+  const bot = intro.players.find(player => player.bot)
+  assert.equal(bot.name, 'Kiko')
+  assert.equal(intro.players.length, 2)
+  now = room.deadline
+  const first = await request('sync')
+  assert.equal(first.active, host.me)
+  const thinking = await request('play', { round: 1, turn: first.turn, letter: 'A' })
+  assert.equal(thinking.active, bot.id)
+  now = room.deadline
+  let state = await request('sync')
+  const move = state.history.at(-1)
+  assert.equal(move.id, bot.id)
+  assert.equal(move.letter, move.word[0].toUpperCase().normalize('NFD').replace(/\u0301/g, '').normalize())
+  assert.notEqual(move.letter, 'A')
+  assert.deepEqual(state.usedLetters, ['A', move.letter])
+  assert.equal(state.active, host.me)
+  assert.equal(state.theme, first.theme)
+  assert.deepEqual(state.players.map(player => player.score), [1, 1])
+  for (let i = 0; state.phase === 'playing' && i <= first.alphabet.length; i++) {
+    state = await request('play', { round: 1, turn: state.turn, letter: null })
+    if (state.phase === 'playing') {
+      now = room.deadline
+      state = await request('sync')
+    }
+  }
+  assert.equal(state.phase, 'final')
+  const lobby = await request('rematch')
+  assert.equal(lobby.phase, 'lobby')
+  assert.equal(lobby.players.length, 1)
+  assert.equal(lobby.players[0].id, host.me)
+})

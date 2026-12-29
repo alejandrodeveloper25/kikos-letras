@@ -14,7 +14,8 @@ let pending = false
 let settingsDraft
 let queuedSettings
 let noticeTimer
-const modes = { classic: 'Clásico', elimination: 'Eliminación', chain: 'Cadena de palabras', weekly: 'Reto semanal' }
+const modes = { classic: 'Clásico', duel: 'Duelo contra Kiko', elimination: 'Eliminación', chain: 'Cadena de palabras', weekly: 'Reto semanal' }
+const levels = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' }
 const voice = document.querySelector('#voice')
 const teamNames = { red: 'Rojo', blue: 'Azul' }
 const bookOptions = { standard: 'Solo bibliotecas', mixed: 'Mezclar temas', only: 'Solo el grupo' }
@@ -199,6 +200,7 @@ function landing(code = '') {
         <button class="primary" value="create">${icon('plus-circle')} Crear sala</button>
         <button class="purple" type="button" data-action="code">${icon('log-in')} Unirme a sala</button>
       </div>
+      <button class="duel-button" value="duel" formnovalidate>${face(0)} Duelo contra Kiko</button>
       <button type="button" class="browse" data-action="catalog">
         ${icon('book-open', 18)} Ver temas · ${Object.keys(libraries).length} bibliotecas
       </button>
@@ -208,6 +210,7 @@ function landing(code = '') {
 }
 
 function showCode(code = '') {
+  document.querySelector('.duel-button').hidden = true
   document.querySelector('#entry').innerHTML = `
     <button type="button" aria-label="Volver" data-action="back">${icon('arrow-left')}</button>
     <input id="code" aria-label="Código de sala" placeholder="Código" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required value="${esc(code)}">
@@ -255,17 +258,27 @@ function people() {
     ${identity(player)}${teamBadge(player)}${player.id === state.host ? icon('crown') : ''}</div>`).join('')}</div>`
 }
 
-function ruleOptions() {
-  const settings = settingsDraft || state
+function availableRules(settings) {
+  const hintsRule = ['hints', 'Pistas de Kiko', 'El libro muestra un ejemplo que queda reservado.']
+  if (settings.mode === 'duel') return [hintsRule]
   const rules = [
     ['teams', 'Por equipos', 'Se alternan los equipos Rojo y Azul.'],
     ['review', '¿Vale esa palabra?', 'El anfitrión puede revisar la última jugada.'],
     ['tiebreak', 'Desempate relámpago', 'Los líderes juegan con 5 segundos por turno.'],
-    ['hints', 'Pistas de Kiko', 'El libro muestra un ejemplo que queda reservado.']
+    hintsRule
   ]
   if (settings.mode !== 'chain') rules.push(['freeLetter', 'Letra libre', 'El anfitrión recupera una letra por ronda.'])
-  if (settings.mode === 'classic') rules.push(['bonus', 'Letras difíciles', 'Tres letras doradas valen dos puntos.'])
+  if (settings.mode === 'classic') {
+    rules.unshift(['steal', 'Robo de turno', 'Si se acaba el tiempo, pulsa ¡Yo sé! en 3 s para ganar un turno extra.'])
+    rules.push(['bonus', 'Letras difíciles', 'Tres letras doradas valen dos puntos.'])
+  }
   if (settings.mode === 'elimination') rules.push(['rescue', 'Comodín de rescate', 'Te salva una vez si se acaba tu tiempo.'])
+  return rules
+}
+
+function ruleOptions() {
+  const settings = settingsDraft || state
+  const rules = availableRules(settings)
   return `<div class="rule-list">${rules.map(([key, label, text]) =>
     `<button data-rule="${key}" aria-pressed="${Boolean(settings[key])}" ${state.host === state.me && !screen ? '' : 'disabled'}>
       ${icon(settings[key] ? 'check-square' : 'square', 21)}
@@ -279,42 +292,47 @@ function lobby(host) {
   const book = settings.book || 'standard'
   const topicCount = state.topicCount || 0
   const weekly = settings.weekly
+  const duel = settings.mode === 'duel' && !weekly
+  const ready = duel || count >= 2
   const bookReady = weekly || book !== 'only' || topicCount >= settings.rounds
-  const ruleCount = [settings.teams, settings.review, settings.tiebreak,
-    settings.hints, settings.mode !== 'chain' && settings.freeLetter,
-    settings.mode === 'elimination' && settings.rescue, settings.mode === 'classic' && settings.bonus].filter(Boolean).length
+  const ruleCount = availableRules(settings).filter(([key]) => settings[key]).length
   const options = (values, current) => values.map(value =>
     `<option ${value === current ? 'selected' : ''}>${value}</option>`).join('')
-  return `<div class="lobby">
-    <section class="invite">
+  return `<div class="lobby ${duel ? 'duel-lobby' : ''}">
+    ${duel ? '' : `<section class="invite">
       <h2>Únete a la sala</h2>
       ${invitation()}
-    </section>
+    </section>`}
     <section class="settings">
       <h2>${host ? 'Prepara la partida' : 'Sala de espera'}</h2>
       ${!weekly && settings.teams ? '<div class="team-line">Por equipos · ' + (state.me ? teamBadge(state.players.find(p => p.id === state.me)) : 'Rojo y Azul') + '</div>' : ''}
       <div class="round-options">
         <label>Modo ${host ? `<select id="mode">${Object.entries(modes).map(([value, name]) =>
-          `<option value="${value}" ${(weekly ? 'weekly' : settings.mode || 'classic') === value ? 'selected' : ''}>${name}</option>`).join('')}</select>` :
+          `<option value="${value}" ${value === 'duel' && count > 1 ? 'disabled' : ''} ${(weekly ? 'weekly' : settings.mode || 'classic') === value ? 'selected' : ''}>${name}</option>`).join('')}</select>` :
           modes[weekly ? 'weekly' : state.mode || 'classic']}</label>
         <label>Rondas ${host && !weekly ? `<select id="rounds">${options(Array.from({ length: 10 }, (_, i) => i + 1), settings.rounds)}</select>` : weekly ? 5 : state.rounds}</label>
         <label>Segundos por turno ${host && !weekly ? `<select id="seconds">${options([10, 15, 20, 30], settings.seconds)}</select>` : weekly ? 10 : state.seconds}</label>
       </div>
+      ${duel ? `<div class="duel-settings">
+        <label for="difficulty">Dificultad de Kiko</label>
+        ${host ? `<select id="difficulty">${Object.entries(levels).map(([key, name]) =>
+          `<option value="${key}" ${settings.difficulty === key ? 'selected' : ''}>${name}</option>`).join('')}</select>` : levels[settings.difficulty]}
+      </div>` : ''}
       ${weekly ? '<p class="weekly-note">Cinco temas. Un turno por persona y tema. Comparte la tarjeta al terminar.</p>' :
-      `${settings.mode === 'classic' ? '<p class="classic-note">Los turnos se repiten hasta agotar las letras o pasar todos seguidos.</p>' : ''}
+      `${settings.mode === 'classic' ? `<p class="classic-note">${settings.steal ? 'Robo activo · Pulsa ¡Yo sé! en 3 s si se agota el tiempo.' : 'Los turnos se repiten hasta agotar las letras o pasar todos seguidos.'}</p>` : ''}
       <div class="extra-rules">
         <button data-action="rules">${icon('settings-2', 18)} Reglas · ${ruleCount}</button>
         <button data-action="libraries">${icon('library', 18)} ${book === 'only' ? 'Solo el grupo' : book === 'mixed' ? 'Temas mixtos' : 'Bibliotecas · ' + settings.libraries.length}</button>
       </div>`}
-      <div class="lobby-actions">
+      ${duel ? '' : `<div class="lobby-actions">
         <button class="invite-button" data-action="invite">${icon('qr-code')} Invitar</button>
         <button data-action="people">${icon('users')} Jugadores · ${count}</button>
         ${weekly ? '' : `<button data-action="book" ${screen ? 'disabled' : ''}>${icon('book-open', 20)} Libro del grupo · ${topicCount}${state.topic ? ' ✓' : ''}</button>`}
-      </div>
-      ${host ? `<button class="primary" data-action="start" ${count < 2 || !bookReady || settingsDraft ? 'disabled' : ''}>${icon('play')} Iniciar partida</button>
-        ${count < 2 ? '<p>Invita a otra persona para empezar.</p>' :
+      </div>`}
+      ${host ? `<button class="primary" data-action="start" ${!ready || !bookReady || settingsDraft ? 'disabled' : ''}>${icon('play')} ${duel ? 'Comenzar duelo' : 'Iniciar partida'}</button>
+        ${!ready ? '<p>Invita a otra persona o elige Duelo contra Kiko.</p>' :
           !bookReady ? `<p>${settings.rounds === 1 ? 'Falta un tema del grupo.' : 'Se necesitan ' + settings.rounds + ' temas distintos.'}</p>` : ''}
-        <a class="screen-link" target="_blank" rel="noopener" href="/?screen=${state.code}">${icon('monitor')} Abrir pantalla del grupo</a>` :
+        <a class="screen-link" target="_blank" rel="noopener" href="/?screen=${state.code}">${icon('monitor')} ${duel ? 'Ver en otra pantalla' : 'Abrir pantalla del grupo'}</a>` :
         '<p>El anfitrión iniciará la partida.</p>'}
     </section>
   </div>`
@@ -330,7 +348,7 @@ function showDetails(title, content) {
 function libraryOptions() {
   const host = state.host === state.me && !screen
   const settings = settingsDraft || state
-  const sources = `<div class="sources">${Object.entries(bookOptions).map(([key, name]) =>
+  const sources = settings.mode === 'duel' ? '' : `<div class="sources">${Object.entries(bookOptions).map(([key, name]) =>
     `<button data-book="${key}" aria-pressed="${(settings.book || 'standard') === key}" ${host ? '' : 'disabled'}>${name}</button>`).join('')}</div>`
   if (settings.book === 'only') return sources + '<p>Un tema secreto por persona. Se necesita un tema distinto por ronda.</p>'
   return `${sources}<div class="libraries">${state.options.map(name => {
@@ -361,7 +379,7 @@ function catalog() {
 }
 
 function wheel() {
-  const mine = state.me === state.active
+  const mine = state.phase === 'playing' && state.me === state.active
   const used = new Set(state.usedLetters || state.history.map(entry => entry.letter))
   const chain = state.mode === 'chain'
   return `<div class="wheel">
@@ -441,6 +459,14 @@ function playing(host) {
   const active = state.players.find(player => player.id === state.active)
   const mine = active.id === state.me
   const me = state.players.find(player => player.id === state.me)
+  const stealing = state.phase === 'steal'
+  const canSteal = stealing && me && !mine && (!state.teams || me.team !== active.team)
+  const last = state.history.at(-1)
+  const kiko = state.mode === 'duel' && state.players.find(player => player.bot)
+  const answer = kiko && last?.id === kiko.id
+  const title = stealing ? '¡Robo de turno!' : active.bot ? 'Kiko está pensando…' :
+    state.stolenFrom ? (mine ? '¡Ganaste el turno extra!' : 'Turno extra de ' + esc(active.name)) :
+    mine ? '¡Tu turno!' : 'Turno de ' + esc(active.name)
   const out = me?.eliminated
   const elimination = state.mode === 'elimination'
   const spectator = state.tieBreak && state.me && !state.tiePlayers.includes(state.me)
@@ -455,16 +481,20 @@ function playing(host) {
   return `<div class="board">
     <section class="turn">
       <div class="turn-title" aria-live="polite">${face(active.avatar)}
-        <strong>${mine ? '¡Tu turno!' : 'Turno de ' + esc(active.name)}</strong>${teamBadge(active)}
+        <strong>${title}</strong>${teamBadge(active)}
       </div>
       ${wheel()}
       <div class="board-controls">
+        ${stealing ? canSteal ? '<button class="primary steal-button" data-action="steal">¡Yo sé!</button>' :
+          '<span>Esperando a quien reclame el turno…</span>' :
+          active.bot ? '<span>Kiko busca una letra libre.</span>' : `
         ${check}
         ${canFree ? `<button class="free-button" data-action="free">${icon('unlock', 16)} Letra libre</button>` : ''}
-        ${mine ? `${check || canFree ? '' : `<span>${hint || prompt}</span>`}<button data-action="pass">Pasar</button>` :
+        ${answer ? `<span class="kiko-answer">${face(0)} Kiko${last.word ? ' · ' + esc(last.word) : ' pasó'}</span>` : ''}
+        ${mine ? `${check || canFree || answer ? '' : `<span>${hint || prompt}</span>`}<button data-action="pass">Pasar</button>` :
           check || canFree ? '' : spectator ? '<span>Estás viendo el desempate.</span>' :
           out ? '<span>Fuera de esta ronda.</span>' :
-          `<span>${hint || 'Quien tiene el turno dice una palabra y toca su inicial.'}</span>`}
+          answer ? '' : `<span>${hint || 'Quien tiene el turno dice una palabra y toca su inicial.'}</span>`}`}
       </div>
       <button class="score-button" data-action="scores">${icon('trophy')} ${state.teams ? 'Rojo ' + state.teamScores.red + ' · Azul ' + state.teamScores.blue : 'Marcador'}</button>
     </section>
@@ -553,7 +583,7 @@ function results(host) {
     <h2>${final && state.weekly ? 'Reto de la semana' : final ? '¡Fin de la partida!' : state.tiePending ? 'Empate en el primer lugar' : state.mode === 'elimination' ? roundTitle : 'Fin de la ronda'}</h2>
     ${final ? `<div class="winner"><img src="/assets/kiko-win.webp" alt=""><b>${state.weekly ? groupScore() + ' puntos en grupo' : title}</b></div>` : ''}
     <h3>${state.tiePending ? 'Desempate relámpago · 5 s' : `<small>${esc(currentLibrary())}</small>${esc(state.theme)}`}</h3>
-    ${state.mode === 'classic' && !state.weekly && !state.tiePending ? `<p class="round-reason">${state.usedLetters.length === state.alphabet.length ? '¡Se usaron todas las letras!' :
+    ${['classic', 'duel'].includes(state.mode) && !state.weekly && !state.tiePending ? `<p class="round-reason">${state.usedLetters.length === state.alphabet.length ? '¡Se usaron todas las letras!' :
       state.players.filter(player => player.online).length < 2 ? 'Quedó un solo jugador.' : 'Todos pasaron o se quedaron sin tiempo seguidos.'}</p>` : ''}
     ${state.teams ? teamScores() : `<div class="summary-scores">${standings(summary.slice(0, 3))}</div>`}
     <div class="result-actions">
@@ -572,6 +602,8 @@ function tick() {
   const remaining = Math.max(0, Math.ceil((state.deadline - Date.now() - offset) / 1000))
   clock.textContent = remaining + ' s'
   clock.classList.toggle('urgent', remaining <= 3)
+  const claim = document.querySelector('[data-action="steal"]')
+  if (claim) claim.disabled = !remaining
   gameSound.countdown(remaining)
 }
 
@@ -590,6 +622,12 @@ socket.on('state', next => {
   } else if (next.phase === 'intro' && sameReader) {
     return
   }
+  const last = next.history.at(-1)
+  if (voiceEnabled && next.mode === 'duel' && last?.word && previous?.round === next.round &&
+      previous.history.length < next.history.length) {
+    stopVoice()
+    speak(last.word)
+  }
   if (changed) {
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   }
@@ -607,15 +645,15 @@ socket.on('state', next => {
   }
   if (details.open && details.querySelector('.release-options') &&
       (next.freedLetter || Number(details.dataset.turn) !== next.turn)) details.close()
-  document.body.className = next.phase + (screen ? ' screen' : '')
+  document.body.className = (next.phase === 'steal' ? 'playing steal' : next.phase) + (screen ? ' screen' : '')
   document.querySelector('#leave').hidden = Boolean(screen)
   const me = next.players.find(player => player.id === next.me)
-  const views = { lobby, intro, playing, review, results, final: results }
+  const views = { lobby, intro, playing, steal: playing, review, results, final: results }
   app.innerHTML = `<article class="paper game">
     <div class="game-bar">
       ${me ? identity(me) : '<strong>Kiko’s Letras</strong>'}
       ${next.round ? `<button class="library-button" data-action="catalog">${icon('book-open', 17)} Temas</button>` : ''}
-      <b>${next.tieBreak ? 'Desempate ' + (next.round - next.rounds) : next.round ? 'Ronda ' + next.round + ' / ' + next.rounds : 'Sala ' + next.code}</b>
+      <b>${next.tieBreak ? 'Desempate ' + (next.round - next.rounds) : next.round ? 'Ronda ' + next.round + ' / ' + next.rounds : next.mode === 'duel' ? 'Duelo' : 'Sala ' + next.code}</b>
       ${me ? `<span>${icon('trophy')} ${next.teams ? next.teamScores[me.team] : me.score} pts</span>` : ''}
     </div>
     ${views[next.phase](next.host === next.me && Boolean(me))}
@@ -648,6 +686,11 @@ app.addEventListener('input', event => {
 
 app.addEventListener('submit', event => {
   event.preventDefault()
+  if (event.submitter?.value === 'duel') {
+    profile.name = profile.name.trim() || 'Jugador'
+    send('create', { ...profile, mode: 'duel' })
+    return
+  }
   const code = document.querySelector('#code')?.value
   send(code ? 'join' : 'create', { ...profile, code })
 })
@@ -664,15 +707,17 @@ function configure(changes = {}) {
     return
   }
   settingsDraft = {
+    steal: Boolean(current.steal),
+    difficulty: document.querySelector('#difficulty')?.value || current.difficulty || 'normal',
     hints: Boolean(current.hints),
     freeLetter: Boolean(current.freeLetter),
     teams: Boolean(current.teams),
     rescue: Boolean(current.rescue),
     bonus: Boolean(current.bonus),
-    book: current.book || 'standard',
+    book: mode === 'duel' ? 'standard' : current.book || 'standard',
     review: Boolean(current.review),
     tiebreak: Boolean(current.tiebreak),
-    libraries: current.libraries,
+    libraries: mode === 'duel' && !current.libraries.length ? state.options : current.libraries,
     mode,
     rounds: Number(document.querySelector('#rounds').value),
     seconds: Number(document.querySelector('#seconds').value),
@@ -712,6 +757,7 @@ document.addEventListener('click', event => {
   }
   if (rule) configure({ [rule]: !(settingsDraft || state)[rule] })
   if (action === 'review') send('review', { round: state.round, turn: state.turn })
+  if (action === 'steal') send('steal', { round: state.round, turn: state.turn })
   if (action === 'free') {
     details.dataset.turn = state.turn
     showDetails('Letra libre', `<div class="release-options">${state.usedLetters.map(key =>
